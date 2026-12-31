@@ -140,7 +140,7 @@ for(const [i,slug] of [...paths,'privacy'].entries()){
   const schema={'@context':'https://schema.org','@graph':[{'@type':'WebSite','@id':siteId,url:base,name:brand,alternateName:'어디갈래',inLanguage:'ko-KR'},page]}
   const og={title,description,url,type:'website',locale:'ko_KR',site_name:brand,image,'image:type':'image/jpeg','image:width':'1200','image:height':'630','image:alt':alt}
   const tw={card:'summary_large_image',title,description,image,'image:alt':alt}
-  const tags=[...(slug ? [] : ['<meta name="google-site-verification" content="WqKpkdxiFAL3a7UnJiTx3b21yY9jtYUNU631NeMbxQs">']),`<title>${esc(title)}</title>`,`<meta name="description" content="${esc(description)}">`,`<link rel="canonical" href="${url}">`,'<meta name="robots" content="max-image-preview:large">',
+  const tags=[...(slug ? [] : ['<meta name="google-site-verification" content="WqKpkdxiFAL3a7UnJiTx3b21yY9jtYUNU631NeMbxQs">','<meta name="naver-site-verification" content="720824cacc0c336ce96517e154a4fd8458232747">']),`<title>${esc(title)}</title>`,`<meta name="description" content="${esc(description)}">`,`<link rel="canonical" href="${url}">`,'<meta name="robots" content="max-image-preview:large">',
     ...Object.entries(og).map(([name,v])=>`<meta property="og:${name}" content="${esc(v)}">`),
     ...Object.entries(tw).map(([name,v])=>`<meta name="twitter:${name}" content="${esc(v)}">`),
     '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>'].join('\n')
