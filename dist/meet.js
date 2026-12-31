@@ -45,3 +45,44 @@ findEl('finder').onsubmit=e=>{
  results.innerHTML=top.map(({name,legs},i)=>`<article><b>0${i+1}　${name==='서울역'?name:name+'역'}</b>${legs.map((l,j)=>'<p>'+names[j]+' 출발 · '+l.n+'정거장 · 환승 '+l.t+'회</p>').join('')}<a href="https://map.kakao.com/link/search/${encodeURIComponent(name==='서울역'?name:name+'역')}" target="_blank" rel="noreferrer">지도에서 보기 ↗</a></article>`).join('')
  if(window.enableVote)enableVote(top.map(x=>x.name))
 }
+const pollBox=findEl('poll')
+function control(label,fn){
+ const b=document.createElement('button')
+ b.textContent=label;b.style.margin='5px';b.onclick=async()=>{
+ b.disabled=true
+ try{await fn()}catch{pollBox.append(' 요청을 처리하지 못했어요. 다시 시도해 주세요.')}finally{b.disabled=false}}
+ pollBox.append(b)
+}
+async function api(id,body){
+ const r=await fetch('/api/votes'+(id?'?id='+id:''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ if(!r.ok)throw Error()
+ return r.json()
+}
+window.enableVote=options=>{
+ history.replaceState(null,'','/meet')
+ pollBox.textContent='후보 3곳만 공유해요. 출발역은 저장하지 않아요. '
+ control('7일간 투표 열기',async()=>{
+ const {id}=await api('',{options})
+ history.replaceState(null,'','#poll='+id)
+ await showPoll(id)
+ })
+}
+async function showPoll(id,body){
+ const data=await api(id,body),key='vote-'+id
+ pollBox.innerHTML='<h2>어디서 만날까요?</h2><p>이 브라우저에서 다시 선택하면 이전 표가 변경돼요. 링크를 가진 누구나 참여할 수 있어요.</p>'
+ const saved=JSON.parse(localStorage.getItem(key)||'{}')
+ if(body){saved.choice=body.choice;localStorage.setItem(key,JSON.stringify(saved))}
+ data.options.forEach((s,i)=>control((saved.choice===i?'✓ ':'')+s+' · '+data.counts[i]+'표',async()=>{
+ const record=JSON.parse(localStorage.getItem(key)||'{}')
+ record.voter??=crypto.randomUUID()
+ localStorage.setItem(key,JSON.stringify(record))
+ await showPoll(id,{voter:record.voter,choice:i})
+ }))
+ const p=document.createElement('p');p.textContent=new Date(data.expires).toLocaleString('ko-KR')+' 마감';pollBox.append(p)
+ control('투표 링크 공유',()=>window.openOdiShare({title:'약속 장소 투표 | 어디갈래?',text:data.options.join(' · '),url:location.href}))
+ control('결과 새로고침',()=>showPoll(id))
+}
+if(/^#poll=[a-f0-9-]{36}$/.test(location.hash)){
+ findEl('finder').before(pollBox)
+ showPoll(location.hash.slice(6)).catch(()=>pollBox.textContent='만료됐거나 불러올 수 없는 투표예요.')
+}
