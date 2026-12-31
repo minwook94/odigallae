@@ -128,7 +128,7 @@ async function share(p,trip,native){
  const [who,mood,time,budget,transport]=selected()
  let text='[어디갈래?] '+p.name+'\n'+(trip?[who,time,transport,'1인 '+budget].join(' · ')+'\n'+p.steps.join(' → ')+'\n'+allowance[settings[3]]:p.desc)+'\n'+maps(p.steps[trip?0:1])
  try{
- if(!trip)text+='\n'+location.origin+'/'+visits[p.id][0]
+ text='https://odigallae.com/'+visits[p.id][0]+'\n'+text
  if(native&&navigator.share){await navigator.share({title:p.name,text});return}
  await navigator.clipboard.writeText(text);say(native?'코스를 복사했어요. 대화창에 붙여넣으세요.':'복사했어요. 대화창에 붙여넣으세요.')
  }catch(e){if(e.name!=='AbortError'){show('<div class="inside"><h2>내용 복사하기</h2><p>아래 내용을 복사해서 공유하세요.</p><textarea rows="8" readonly></textarea></div>');$('textarea').value=text;$('textarea').select()}}

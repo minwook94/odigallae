@@ -92,3 +92,52 @@ const calendarPage=output.replace(/<main>[\s\S]*?<\/main>/,()=>calendar)
   .replace(/<button data-act="credits">.*?안내<\/button>/,'<a href="/">서울 추천 장소</a>')
   .replace('</head>','<link rel="canonical" href="https://odigallae.com/events"><link rel="stylesheet" href="/events.css"><script defer src="/icons.js"></script><script defer src="/events.js"></script></head>')
 writeFileSync('dist/events.html',calendarPage)
+
+// Generate metadata in the HTML response, including for crawlers that do not run JS.
+const base='https://odigallae.com/'
+const brand='어디갈래?'
+const siteId=base+'#website'
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const credits=readData('photos','photos')
+const staticCard=(p)=>`<article class="card"><a class="openCard" href="/${plans[p.id][0]}"><span class="picture"><img src="${p.src}" loading="lazy" alt="${esc(p.name)}"></span><span class="cardTitle">${esc(p.name)}</span><span class="loc">${p.gu} · ${p.station}</span><span class="duration">${plans[p.id][1]}분 산책</span></a></article>`
+for(const [i,slug] of [...paths,'privacy'].entries()){
+  const file='dist/'+(slug||'index')+'.html',url=base+slug
+  let raw=readFileSync(file,'utf8')
+  const p=slug==='privacy'?null:locations[i-2], plan=p&&plans[p.id]
+  let title,description
+  if(!slug){
+    title='어디갈래? | 주말 나들이·데이트 코스 추천'
+    description='이번 주말 어디 갈까? 동행과 예산에 맞는 산책·데이트 코스를 추천받고, 비 오는 날 갈 만한 실내 명소와 무료 전시·공연, 축제 일정을 확인하세요.'
+    raw=raw.replace('<div id="list" aria-live="polite"></div>','<div id="list" aria-live="polite">'+locations.slice(0,6).map(staticCard).join('')+'</div>')
+      .replace('<div id="next-list" class="continuation"></div>','<div id="next-list" class="continuation">'+locations.slice(6).map(staticCard).join('')+'</div>')
+      .replace('<h2 id="title"></h2>','<h2 id="title">서울 추천 장소</h2>')
+  }else if(p){
+    title=p.name+' '+plan[1]+'분 산책 코스 · '+p.station+' 주변 가볼 만한 곳 | 어디갈래?'
+    description=p.steps.join(' → ')+'. '+p.name+'의 '+p.when+' 추천 동선과 방문 팁, 비 오는 날 들를 '+plan[4]+' 정보까지 확인하세요.'
+    const c=credits[p.id]
+    raw=raw.replace('</article>',`<small>사진 · <a href="${esc(c.url)}" rel="noreferrer" target="_blank">${esc(c.author)}</a> · <a href="${esc(c.terms)}" rel="noreferrer" target="_blank">${esc(c.license)}</a> · 공유용 사진은 원본을 잘라 크기를 조정했습니다.</small></article>`)
+  }else if(slug==='events'){
+    title='이번 주말 서울 축제와 무료 전시·공연 일정 | 어디갈래?'
+    description='서울에서 이번 토요일과 일요일에 열리는 행사와 무료로 즐길 전시·공연을 모았어요. 행사 기간, 장소, 관람료와 공식 예약 안내를 확인하세요.'
+  }else{
+    title='개인정보와 광고 안내 | 어디갈래?'
+    description='어디갈래의 브라우저 저장 정보, 외부 지도와 날씨 서비스, 광고 쿠키 및 맞춤 광고 설정을 안내합니다.'
+  }
+  const image=base+'og/odigallae.jpg'
+  const alt='어디갈래? 주말 나들이 · 데이트 코스 추천'
+  const img={'@type':'ImageObject',url:image,width:1200,height:630,caption:alt}
+
+  const page={'@type':slug==='events'||!slug?'CollectionPage':'WebPage','@id':url+'#page',url,name:title,description,inLanguage:'ko-KR',primaryImageOfPage:img,isPartOf:{'@id':siteId}}
+  if(p)page.about={'@type':'Place',name:p.name,geo:{'@type':'GeoCoordinates',latitude:p.lat,longitude:p.lng}}
+  if(!slug)page.mainEntity={'@type':'ItemList',itemListElement:locations.map((place,n)=>({'@type':'ListItem',position:n+1,url:base+plans[n][0],name:place.name}))}
+  const schema={'@context':'https://schema.org','@graph':[{'@type':'WebSite','@id':siteId,url:base,name:brand,alternateName:'어디갈래',inLanguage:'ko-KR'},page]}
+  const og={title,description,url,type:'website',locale:'ko_KR',site_name:brand,image,'image:type':'image/jpeg','image:width':'1200','image:height':'630','image:alt':alt}
+  const tw={card:'summary_large_image',title,description,image,'image:alt':alt}
+  const tags=[`<title>${esc(title)}</title>`,`<meta name="description" content="${esc(description)}">`,`<link rel="canonical" href="${url}">`,'<meta name="robots" content="max-image-preview:large">',
+    ...Object.entries(og).map(([name,v])=>`<meta property="og:${name}" content="${esc(v)}">`),
+    ...Object.entries(tw).map(([name,v])=>`<meta name="twitter:${name}" content="${esc(v)}">`),
+    '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>'].join('\n')
+  raw=raw.replace(/<title>.*?<\/title>|<link rel="canonical"[^>]*>|<meta name="description"[^>]*>/g,'')
+  writeFileSync(file,raw.replace(/<head>/,()=>'<head>\n'+tags+'\n').replace(/<meta charset="utf-8">/,'').replace('<head>','<head><meta charset="utf-8">'))
+}
+writeFileSync('dist/robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'sitemap.xml\n')
