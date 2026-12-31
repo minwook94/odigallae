@@ -10,3 +10,12 @@ if (key) {
   if (!slot.test(source)) throw new Error('Missing Kakao JS key slot')
   writeFileSync(file, source.replace(slot, "const siteKakaoKey='" + key + "'"))
 }
+
+// Give each generated map provider a content-specific URL, even when only the key changes.
+const { createHash } = await import('node:crypto')
+const provider = readFileSync('dist/map-provider.js')
+const version = createHash('sha256').update(provider).digest('hex').slice(0, 16)
+const asset = 'map-provider.' + version + '.js'
+writeFileSync('dist/' + asset, provider)
+const html = readFileSync('dist/index.html', 'utf8')
+writeFileSync('dist/index.html', html.replace(/src="map-provider(?:\.[a-f0-9]+)?\.js"/, 'src="' + asset + '"'))
