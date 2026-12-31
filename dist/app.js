@@ -20,8 +20,18 @@ function save(id){
 function savedButton(p,cls='save'){const on=saved.includes(p.id);return `<button class="${cls} ${on?'saved':''}" data-act="save" data-id="${p.id}" aria-pressed="${on}" aria-label="${p.name} ${on?'저장 취소':'저장'}">${ico('Bookmark')}</button>`}
 const badge=p=>`<span class="badge l${p.level}">${levels[p.level]}${p.live?'':' · 예시'}</span>`
 const loc=p=>`<span class="loc">${ico("MapPin")}${p.gu} · ${p.station}</span>`
-const card=(p,index)=>`<article class="card"><button data-act="detail" data-id="${p.id}" class="openCard"><span class="picture"><img src="${p.src}" alt="" loading="${p.id<4?'eager':'lazy'}">${badge(p)}</span><span class="cardTitle">${tab==='map'?'<small>'+(index+1)+'. </small>':''}${p.name}</span>${loc(p)}<span class="tags">${p.tags.map(t=>'#'+t).join(' ')}</span></button>${savedButton(p)}</article>`
+const card=(p,index)=>`<article class="card"><a href="/${visits[p.id][0]}" class="openCard"><span class="picture"><img src="${p.src}" alt="" loading="${p.id<4?'eager':'lazy'}">${badge(p)}</span><span class="cardTitle">${tab==='map'?'<small>'+(index+1)+'. </small>':''}${p.name}</span>${loc(p)}<span class="tags">${p.tags.map(t=>'#'+t).join(' ')}</span><span class="duration">${p.when} · 추천 ${visits[p.id][1]}분</span></a>${savedButton(p)}</article>`
+const guidePage = document.querySelector('.visit')
 function render(){
+ if(guidePage){
+   const p=places[Number(guidePage.dataset.place)]
+   $('#count').textContent=saved.length||''
+   $('#visit-cover').innerHTML=cover(p)
+   $('#visit-live').innerHTML=contextCrowd(p)+(p.forecast?.length?'<h3>시간대별 예상 혼잡도</h3><div class="forecast">'+p.forecast.map(f=>'<span>'+f[0]+'시 · '+levels[f[1]]+'</span>').join('')+'</div>':'')
+   $('#visit-steps').innerHTML=steps(p)
+   $('#visit-share').innerHTML=shareBtn(p,'place')
+   return
+ }
  $('#hero').hidden=tab!=='home'
  $('#title').innerHTML=tab==='home'?flame+'서울 추천 장소':tab==='map'?ico('Map')+'서울 지도':ico('Bookmark')+'저장함'
  $('#mapBox').hidden=tab!=='map'
@@ -35,7 +45,10 @@ function render(){
  case 'busy':list.sort((a,b)=>b.level-a.level);break
  case 'name':list.sort((a,b)=>a.name.localeCompare(b.name,'ko'));break
  }
- $('#list').innerHTML=list.map(card).join('')||`<div class="empty">${ico('Bookmark')}<h3>${saved.length?'이 분류에 저장한 곳이 없어요':'아직 저장한 장소가 없어요'}</h3><p>마음에 드는 장소의 북마크를 눌러 보세요.</p><a class="primary" href="#">장소 둘러보기</a></div>`
+ const cards=list.map(card)
+ $('#next-list').innerHTML=cards.slice(6).join('')
+ $('#list').innerHTML=cards.slice(0,6).join('')||`<div class="empty">${ico('Bookmark')}<h3>${saved.length?'이 분류에 저장한 곳이 없어요':'아직 저장한 장소가 없어요'}</h3><p>마음에 드는 장소의 북마크를 눌러 보세요.</p><a class="primary" href="#">장소 둘러보기</a></div>`
+ window.dispatchEvent(new Event('directory-render'))
  if(tab==='map'){
  $('#legend-items').innerHTML=levels.map((n,i)=>'<span class="l'+i+'"><b class="dot"></b>'+n+'</span>').join('')
  drawMap(list)
@@ -76,14 +89,7 @@ const link=(q,t)=>`<a target="_blank" rel="noopener noreferrer" href="${maps(q)}
 function steps(p){return p.steps.map((s,i)=>`<a class="step" href="${maps(s)}" target="_blank" rel="noopener noreferrer"><b>${i+1}</b>${s}${ico('MapPin')}</a>`).join('')}
 const cover=p=>`<div class="cover"><img src="${p.src}" alt="">${badge(p)}${savedButton(p,'round')}</div>`
 const shareBtn=(p,type)=>`<button data-act="share" data-id="${p.id}" data-type="${type}">${ico('Copy')} ${type==='trip'?'코스':'장소'} 복사</button>`
-function detail(p){
- const forecast=p.forecast?.map(f=>`<span>${f[0]}시 · ${levels[f[1]]}</span>`).join('')
- show(cover(p)+`<div class="inside"><h2>${p.name}</h2>${loc(p)}<p>${p.desc}</p>${contextCrowd(p)}
- ${forecast?'<h3>시간대별 예상 혼잡도</h3><small>서울시가 예측한 지역별 혼잡도예요. 행사나 날씨에 따라 달라질 수 있어요.</small><div class="forecast">'+forecast+'</div>':''}
- <h3>추천 산책 코스 · ${p.when}</h3>${steps(p)}
- <div class="buttons"><a class="secondary" href="${maps(p.name)}" target="_blank" rel="noreferrer">${ico('Map')}카카오맵</a><button class="primary" data-act="fixed" data-id="${p.id}">${ico('Route')}이 코스 보기</button></div>
- <div class="more">${shareBtn(p,'place')}<button data-act="pick">${ico('Dices')}맞춤 코스 뽑기</button></div></div>`)
-}
+function detail(p){location.assign('/'+visits[p.id][0])}
 function picker(){
  show(`<div class="inside"><h2>${ico('Dices')}맞춤 코스 뽑기</h2>${conditions.map(([q,labels,keys],i)=>`<div class="group"><h3>${q}</h3><div class="choices">${labels.map((a,j)=>`<button data-act="choose" data-group="${i}" data-id="${j}" class="option ${settings[i]===j?'on':''}" aria-pressed="${settings[i]===j}">${ico(keys[j])}${a}</button>`).join('')}</div></div>`).join('')}<button class="primary" data-act="roll">${ico('Dice5')}코스 뽑기</button><small>교통비를 제외한 예산이에요. 혼잡도는 예시가 포함될 수 있어요.</small></div>`)
 }
@@ -122,6 +128,7 @@ async function share(p,trip,native){
  const [who,mood,time,budget,transport]=selected()
  let text='[어디갈래?] '+p.name+'\n'+(trip?[who,time,transport,'1인 '+budget].join(' · ')+'\n'+p.steps.join(' → ')+'\n'+allowance[settings[3]]:p.desc)+'\n'+maps(p.steps[trip?0:1])
  try{
+ if(!trip)text+='\n'+location.origin+'/'+visits[p.id][0]
  if(native&&navigator.share){await navigator.share({title:p.name,text});return}
  await navigator.clipboard.writeText(text);say(native?'코스를 복사했어요. 대화창에 붙여넣으세요.':'복사했어요. 대화창에 붙여넣으세요.')
  }catch(e){if(e.name!=='AbortError'){show('<div class="inside"><h2>내용 복사하기</h2><p>아래 내용을 복사해서 공유하세요.</p><textarea rows="8" readonly></textarea></div>');$('textarea').value=text;$('textarea').select()}}
