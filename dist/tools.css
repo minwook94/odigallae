@@ -1,0 +1,14 @@
+.explore{display:flex;gap:10px;margin:22px auto;flex-wrap:wrap}
+.explore a,.planner button,.planner input,.planner select{font:inherit;border-radius:14px;padding:13px 16px;color:white;background:#1d2b42;border:1px solid #394964;min-width:0}
+.explore a{flex:auto;text-align:center;font-weight:650;font-size:15px}
+.explore a:hover,.planner button:hover{border-color:var(--mint)}
+.planner{max-width:830px;margin:48px auto;line-height:1.65}
+.planner h1{font-size:clamp(30px,6vw,48px)}
+.planner p{color:#c3cde0;margin:10px 0}
+.planner form,.planner article{background:#141f34;border-radius:22px;padding:22px;margin:18px 0;border:1px solid #293954}
+.planner form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.planner input{width:100%;margin-top:6px;padding:12px}
+.planner button{background:var(--mint);color:#102339;font-weight:750;cursor:pointer;grid-column:1/-1}
+.planner b,.planner a{color:var(--mint)}
+.planner b{font-size:22px}
+.planner [hidden]{display:none}

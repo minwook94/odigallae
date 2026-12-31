@@ -76,7 +76,7 @@ for(const p of locations){
     .replace(/<meta name="description".*?>/,'<meta name="description" content="'+walk+'">')
   writeFileSync('dist/'+slug+'.html',pageHtml)
 }
-const paths=['','events',...plans.map(row=>row[0])]
+const paths=['','events',...plans.map(row=>row[0]),'meet']
 writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>https://odigallae.com/'+path+'</loc></url>').join('\n')+'</urlset>')
 
 const calendar=readFileSync('dist/calendar.fragment','utf8')
@@ -106,9 +106,15 @@ const siteId=base+'#website'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const credits=readData('photos','photos')
 const staticCard=(p)=>`<article class="card"><a class="openCard" href="/${plans[p.id][0]}"><span class="picture"><img src="${p.src}" loading="lazy" alt="${esc(p.name)}"></span><span class="cardTitle">${esc(p.name)}</span><span class="loc">${p.gu} · ${p.station}</span><span class="duration">${plans[p.id][1]}분 산책</span></a></article>`
+const extra={meet:['지하철 중간지점 찾기','출발역 2~4곳을 입력하고 정거장 수와 환승 횟수로 서울 약속 장소 세 곳을 비교하세요.',`<form id="finder">${[1,2,3,4].map((n,i)=>'<label>출발역 '+n+(i>1?' (선택)':'')+'<input autocomplete="off" list="stations" placeholder="'+['신촌','잠실','사당','노원'][i]+'" '+(i<2?'required':'')+'></label>').join('')}<datalist id="stations"></datalist><button>중간지점 찾기</button></form><p>수도권 1~9호선 일부 구간 기준 · 환승 1회를 3정거장으로 계산해 가장 부담이 큰 사람의 점수가 낮은 순으로 골라요. 급행·대기·실제 소요 시간은 반영하지 않아요.</p><div id="results" aria-live="polite"></div><div id="poll"></div>`]}
+for(const [slug,[name,desc,body]] of Object.entries(extra)){
+ const page=calendarPage.replace(/<main[^>]*>[\s\S]*?<\/main>/,()=>`<main class="wrap planner"><h1>${name}</h1><p>${desc}</p>${body}</main>`).replace('class="active" aria-current="page"','').replace('/events.js','/'+slug+'.js')
+ writeFileSync('dist/'+slug+'.html',page)
+}
 for(const [i,slug] of [...paths,'privacy'].entries()){
   const file='dist/'+(slug||'index')+'.html',url=base+slug
   let raw=readFileSync(file,'utf8').replace('</head>','<script defer src="/stats.js"></script></head>')
+  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css"></head>').replace(slug?'</main>':'<section class="wrap directory">',m=>'<div class="wrap explore"><a href="/meet">중간지점 찾기</a><a href="/events">주말 행사 보기</a></div>'+m)
   if(slug!=='privacy')raw=raw.replace('</head>','<script defer src="/'+shareFile+'" data-key="'+(key||'')+'"></script></head>').replace('src="/events.js"','src="/'+eventFile+'"')
   const p=slug==='privacy'?null:locations[i-2], plan=p&&plans[p.id]
   let title,description
@@ -123,6 +129,7 @@ for(const [i,slug] of [...paths,'privacy'].entries()){
     description=p.steps.join(' → ')+'. '+p.name+'의 '+p.when+' 추천 동선과 방문 팁, 비 오는 날 들를 '+plan[4]+' 정보까지 확인하세요.'
     const c=credits[p.id]
     raw=raw.replace('</article>',`<small>사진 · <a href="${esc(c.url)}" rel="noreferrer" target="_blank">${esc(c.author)}</a> · <a href="${esc(c.terms)}" rel="noreferrer" target="_blank">${esc(c.license)}</a> · 공유용 사진은 원본을 잘라 크기를 조정했습니다.</small></article>`)
+  }else if(extra[slug]){title=extra[slug][0]+' | 어디갈래?';description=extra[slug][1]
   }else if(slug==='events'){
     title='이번 주말 서울 축제와 무료 전시·공연 일정 | 어디갈래?'
     description='서울에서 이번 토요일과 일요일에 열리는 행사와 무료로 즐길 전시·공연을 모았어요. 행사 기간, 장소, 관람료와 공식 예약 안내를 확인하세요.'
