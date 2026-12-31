@@ -76,5 +76,19 @@ for(const p of locations){
     .replace(/<meta name="description".*?>/,'<meta name="description" content="'+walk+'">')
   writeFileSync('dist/'+slug+'.html',pageHtml)
 }
-const paths=['',...plans.map(row=>row[0])]
+const paths=['','events',...plans.map(row=>row[0])]
 writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>https://odigallae.com/'+path+'</loc></url>').join('\n')+'</urlset>')
+
+const calendar=readFileSync('dist/calendar.fragment','utf8')
+const calendarPage=output.replace(/<main>[\s\S]*?<\/main>/,()=>calendar)
+  .replaceAll('href="#','href="/#')
+  .replace(/<title>.*?<\/title>/,'<title>이번 주말 서울 축제와 무료 전시·공연 | 어디갈래?</title>')
+  .replace(/<meta name="description".*?>/,'<meta name="description" content="이번 주말 서울 축제와 무료 전시, 공연을 날짜와 장소별로 확인하세요.">')
+  .replace(/<script[^>]*>[\s\S]*?<\/script>/g,'')
+  .replace(/<link rel="preload" href="assets\/hero.webp".*?>/,'')
+  .replace(/<button data-act="pick">.*?<\/button>/,'<a href="/#pick"><i data-i="Dices"></i>코스 뽑기</a>')
+  .replace(/<button data-act="search".*?<\/button>/,'<a href="/#search" aria-label="장소 검색"><i data-i="Search"></i></a>')
+  .replace('data-tab="events"','class="active" aria-current="page"')
+  .replace(/<button data-act="credits">.*?안내<\/button>/,'<a href="/">서울 추천 장소</a>')
+  .replace('</head>','<link rel="canonical" href="https://odigallae.com/events"><link rel="stylesheet" href="/events.css"><script defer src="/icons.js"></script><script defer src="/events.js"></script></head>')
+writeFileSync('dist/events.html',calendarPage)

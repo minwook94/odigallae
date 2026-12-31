@@ -1,0 +1,10 @@
+<main id="calendar" class="wrap">
+<section class="bill"><div><small>서울 문화 달력</small><h1>이번 주엔 어디갈래?</h1><p>토요일의 전시부터 일요일 저녁 축제까지, 날짜와 장소를 한눈에 살펴보세요.</p></div><div class="weekbox"><small>이번 주말</small><b id="week-end"></b></div></section>
+<div class="ev-filter" role="group" aria-label="행사 분류"></div>
+<h2 id="event-count" aria-live="polite"></h2>
+<div id="event-list"></div>
+<button id="more-events">행사 더 보기</button>
+<div class="ev-info"><p id="ev-source">서울시와 서울문화포털의 공식 안내에서 직접 고른 일정입니다.</p>
+<p>한국 시간 기준으로 행사 기간이 주말과 겹치면 표시해요. 휴관일과 회차, 무료 행사 예약 여부는 출발 전에 공식 안내에서 확인하세요.</p>
+<p>자료 제공 · <a href="https://data.seoul.go.kr/dataList/OA-15486/S/1/datasetView.do" target="_blank" rel="noreferrer">서울특별시 문화행사 정보</a> · <a href="https://culture.seoul.go.kr/" target="_blank" rel="noreferrer">서울문화포털 ↗</a></p></div>
+</main>

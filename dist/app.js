@@ -170,6 +170,7 @@ document.addEventListener('click',e=>{
 function route(){
  modal.close();tab=['#map','#saved'].includes(location.hash)?location.hash.slice(1):'home'
  filter='전체';$('#filters').scrollLeft=0;$('#sort').value='rec';render();window.scrollTo(0,0)
+ if(!guidePage && ["#pick","#search"].includes(location.hash)){const action=location.hash;history.replaceState(null,"",location.pathname);action==="#pick"?picker():search()}
 }
 async function weather(){
  const el=$('#weather')

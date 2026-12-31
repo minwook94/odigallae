@@ -23,3 +23,5 @@
 .visit .more{flex-wrap:wrap}
 @media(max-width:920px){#list,.continuation{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 13px}.continuation:not(:empty){margin-top:22px}}
 @media(max-width:570px){.visit .inside .buttons>*{font-size:14px}.openCard .duration{font-size:12px}.visit .more{font-size:14px}.visit .tip{padding:15px}}
+@media(min-width:761px) and (max-width:1080px){.bar{gap:18px}nav{gap:15px}nav>*{font-size:14px;white-space:nowrap}.bar nav svg{display:none}.tools{gap:10px}}
+@media(max-width:390px){nav>*{font-size:12px;white-space:nowrap}}
