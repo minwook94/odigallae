@@ -108,7 +108,7 @@ const credits=readData('photos','photos')
 const staticCard=(p)=>`<article class="card"><a class="openCard" href="/${plans[p.id][0]}"><span class="picture"><img src="${p.src}" loading="lazy" alt="${esc(p.name)}"></span><span class="cardTitle">${esc(p.name)}</span><span class="loc">${p.gu} · ${p.station}</span><span class="duration">${plans[p.id][1]}분 산책</span></a></article>`
 for(const [i,slug] of [...paths,'privacy'].entries()){
   const file='dist/'+(slug||'index')+'.html',url=base+slug
-  let raw=readFileSync(file,'utf8')
+  let raw=readFileSync(file,'utf8').replace('</head>','<script defer src="/stats.js"></script></head>')
   if(slug!=='privacy')raw=raw.replace('</head>','<script defer src="/'+shareFile+'" data-key="'+(key||'')+'"></script></head>').replace('src="/events.js"','src="/'+eventFile+'"')
   const p=slug==='privacy'?null:locations[i-2], plan=p&&plans[p.id]
   let title,description
