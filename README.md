@@ -2,6 +2,81 @@
 
 서울 나들이 12곳을 탐색하고 관심 장소를 저장하는 웹앱입니다. 장소별로 세 지점을 순서대로 엮었습니다. 코스 뽑기는 사용자가 선택한 조건에 따라 각 코스의 점수를 산정합니다. 예산은 활동별 지출 계획이며 실제 가격이나 운영 여부를 확인하지 않습니다. 교통수단은 출발 지점 접근 방식에 반영하며, 도착 후에는 도보 이동을 가정합니다.
 
+## 시스템 아키텍처
+
+```mermaid
+flowchart TD
+    U["사용자 · Web Browser"] --> CDN["Cloudflare Pages · 정적 웹 호스팅"]
+    CDN --> FE["Frontend · HTML / CSS / Vanilla JavaScript"]
+    FE --> LS["LocalStorage · 관심 장소"]
+    FE --> MAP["Leaflet / OpenStreetMap · Kakao Maps 선택"]
+    FE --> WX["Open-Meteo · 날씨 API"]
+    FE --> API["Cloudflare Pages Functions · JavaScript"]
+    API --> CACHE["Cloudflare Cache API"]
+    API --> C["/api/crowds · 혼잡도"]
+    API --> E["/api/events · 문화행사"]
+    C --> SEOUL["서울시 실시간 인구데이터 API"]
+    E --> CULT["서울시 문화행사 API"]
+    FE -. 광고 설정 시 .-> ADS["Google AdSense"]
+    classDef frontend fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef infra fill:#ffedd5,stroke:#ea580c,color:#431407
+    classDef external fill:#dcfce7,stroke:#16a34a,color:#052e16
+    class FE,LS frontend
+    class CDN,API,CACHE,C,E infra
+    class MAP,WX,SEOUL,CULT,ADS external
+```
+
+> 저장소의 Cloudflare Pages Functions 구현을 기준으로 작성한 구성도입니다. 실제 운영 환경의 배포 설정 및 광고 승인 상태와는 별개입니다.
+
+### 빌드 및 로컬 실행 구조
+
+```mermaid
+flowchart LR
+    SRC["dist/ · 정적 소스"] --> BUILD["Node.js · build.mjs"]
+    ENV["환경변수 · 공개 지도 키 / 광고 설정"] --> BUILD
+    BUILD --> OUT["정적 페이지 · SEO 메타데이터 · Sitemap"]
+    OUT --> DEPLOY["Cloudflare Pages"]
+    SRC --> PY["FastAPI · server.py"]
+    PY --> UV["Uvicorn · 로컬 실행"]
+    PY --> HTTP["httpx · 서울시 인구 API"]
+    PY --> MEM["프로세스 메모리 캐시 · 10분"]
+```
+
+### 기술 스택
+
+| 영역 | 기술 |
+| --- | --- |
+| Frontend | HTML5, CSS3, Vanilla JavaScript |
+| Serverless API | Cloudflare Pages Functions, JavaScript |
+| 로컬 Backend | Python 3.11+, FastAPI, Uvicorn, httpx |
+| Build / SEO | Node.js, build.mjs, 정적 페이지, Sitemap |
+| Map | Leaflet, OpenStreetMap, Kakao Maps JavaScript SDK (선택) |
+| External API | 서울시 실시간 인구데이터, 서울시 문화행사, Open-Meteo |
+| Storage / Cache | LocalStorage, Cloudflare Cache API, Python 메모리 캐시 |
+| Monetization | Google AdSense (설정 시) |
+
+### 혼잡도 데이터 흐름
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant F as Pages Functions
+    participant C as Cache
+    participant S as 서울시 API
+    B->>F: GET /api/crowds
+    F->>C: 캐시 조회
+    alt 캐시 적중
+        C-->>F: 저장된 응답
+    else 캐시 미적중
+        F->>S: 장소별 혼잡도 조회
+        S-->>F: 실시간 관측 및 예측
+        F->>F: 유효성 및 최신성 검사
+        F->>C: 응답 캐시 저장
+    end
+    F-->>B: 혼잡도 JSON
+    B->>B: 유효한 실시간 데이터 또는 예시 표시
+```
+
 ## 실행하기
 
 Python 3.11 이상 환경에서 압축을 풀고 해당 디렉터리에서 실행하세요.
