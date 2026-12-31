@@ -16,14 +16,14 @@ async function read([number,area],key) {
  if(!res.ok) return
  const row=(await res.json())['SeoulRtd.citydata_ppltn']?.[0]
  if(row?.AREA_CD!==code || !row.AREA_NM) return
- const info={area:row.AREA_NM,id:number}
+ const info={area:area||row.AREA_NM,id:number}
  if(row.REPLACE_YN==='Y') return info
  const now=Date.now(),age=now-stamp(row.PPLTN_TIME),level=levels.indexOf(row.AREA_CONGEST_LVL)
  if(!(age>=0 && age<=4500000) || level<0) return info
  const forecast=[]
  for(const f of Array.isArray(row.FCST_PPLTN)?row.FCST_PPLTN:[]){
    const delta=stamp(f?.FCST_TIME)-now, n=levels.indexOf(f?.FCST_CONGEST_LVL)
-   if(delta>0 && delta<=43200000 && n>=0) forecast.push([f.FCST_TIME.slice(11,13),n])
+   if(delta>0 && delta<=43200000 && n>=0) forecast.push([f.FCST_TIME.slice(11,13),n,stamp(f.FCST_TIME)])
  }
  return {...info,stamp:stamp(row.PPLTN_TIME),time:row.PPLTN_TIME.slice(5).replace('-','/'),level,forecast:forecast.slice(0,12)}
 }
@@ -34,18 +34,37 @@ export async function onRequestGet({env,request,waitUntil}) {
  if(batch!==null&&!/^[0-8]$/.test(batch))return Response.json({}, {status:400})
  const url=new URL('/api/crowds',request.url)
  url.search=key==='sample'?'sample':'live'
- if(batch!==null)url.search+='&batch='+batch
+ if(batch!==null)url.search+='&v=3&batch='+batch
  const cache=caches.default, hit=await cache.match(url.href)
  if(hit) return hit
- const targets=batch===null?areas:Array.from({length:16},(_,i)=>[+batch*16+i+1])
+ const valid=id=>id<=131&&![22,28,57,62,65,69,75,97,99,113].includes(id)
+ const targets=batch===null?areas:Array.from({length:16},(_,i)=>[+batch*16+i+1]).filter(([id])=>valid(id))
+ const db=batch!==null&&key!=='sample'?env.VOTES:null
+ function respond(data,ttl){
+   const response=Response.json(data,{headers:{'Cache-Control':'public, max-age='+ttl}})
+   waitUntil(cache.put(url.href,response.clone()))
+   return response
+ }
+ // Reuse a single snapshot across edge locations. The lock expires automatically on failure.
+ let claimed=false
+ if(db){
+   try{
+     await db.prepare('CREATE TABLE IF NOT EXISTS city_cache (part INTEGER PRIMARY KEY, expires INTEGER, payload TEXT)').run()
+     const now=Date.now()
+     const prev=await db.prepare('SELECT * FROM city_cache WHERE part=?').bind(+batch).first()
+     if(prev?.payload&&prev.expires>now)return respond(JSON.parse(prev.payload),Math.max(1,Math.floor((prev.expires-now)/1000)))
+     const lock=await db.prepare('INSERT INTO city_cache(part,expires) VALUES(?,?) ON CONFLICT(part) DO UPDATE SET expires=excluded.expires WHERE city_cache.expires<=?').bind(+batch,now+40000,now).run()
+     claimed=!!lock.meta.changes
+     if(!claimed&&prev?.payload)return respond(JSON.parse(prev.payload),20)
+   }catch{}
+ }
  const results=[]
  for(let i=0;i<targets.length;i+=5){
    results.push(...await Promise.allSettled(targets.slice(i,i+5).map(a=>read(a,key))))
  }
  const data={}
  results.forEach(({value},i)=>{if(value&&(batch!==null||value.stamp))data[batch===null?i:value.id]=value})
- const ttl=Object.keys(data).length?600:90
- const response=Response.json(data,{headers:{'Cache-Control':'public, max-age='+ttl}})
- waitUntil(cache.put(url.href,response.clone()))
- return response
+ const ttl=Object.keys(data).length===targets.length?600:90
+ if(claimed)await db.prepare('UPDATE city_cache SET expires=?,payload=? WHERE part=?').bind(Date.now()+ttl*1000,JSON.stringify(data),+batch).run().catch(()=>{})
+ return respond(data,ttl)
 }

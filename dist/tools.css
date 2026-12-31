@@ -13,3 +13,30 @@
 .planner b{font-size:22px}
 .planner [hidden]{display:none}
 .planner article h2{font-size:clamp(17px,3vw,23px);margin:10px 0;word-break:keep-all}.planner article h2 a{color:white}.planner select option{background:#192438}
+.explore a[href="/seoul"]{background:#163a40;color:var(--mint);border-color:#2e6567}
+.cityPage{max-width:1120px}
+.cityPage>h1{margin-bottom:14px}
+#city{margin-top:26px}
+.criteria{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:10px}
+.criteria input{margin:0}
+.switches{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+#city button{font-size:14px;padding:9px 13px;border-radius:30px;color:#d8e1ef;background:#1a243a;border:1px solid #34445c;grid-column:auto}
+#city button:hover,#city button[aria-pressed=true],#city button[aria-expanded=true]{background:var(--mint);color:#062928}
+#cityMap{height:clamp(275px,43vh,480px);border-radius:20px;isolation:isolate;background:#263448}
+#cityMap a{color:#145076;display:inline}
+#cityMap button{padding:5px;background:#14404c;color:white}
+#board{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+#board article{margin:0;padding:18px;scroll-margin-top:100px;overflow-wrap:anywhere}
+#board article:target{border-color:var(--mint)}
+#board h2{font-size:21px;margin:14px 0 5px;line-height:1.38}
+#board small,#progress,#citySource,#cityMapWrap p,#citySource+p{font-size:14px;color:#abbad2}
+#board summary{cursor:pointer;font-size:14px;margin:14px 0}
+#board .topline,#board .actions{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:14px}
+#board .actions{border-top:1px solid #2a3850;padding-top:12px;margin-top:15px}
+#board .flag{padding:4px 10px;border-radius:9px;font-size:14px;font-weight:750;color:var(--flag);background:color-mix(in srgb,var(--flag) 12%,transparent)}
+#board .future{display:flex;gap:6px;flex-wrap:wrap}
+#board .future span{font-size:13px}
+#citySource{margin-top:25px}
+#progress{margin:22px 0 12px}
+@media(max-width:930px){#board{grid-template-columns:repeat(2,minmax(0,1fr))}.criteria{grid-template-columns:repeat(3,minmax(0,1fr))}.criteria input{grid-column:1/-1}.criteria select{padding:12px 6px;font-size:14px}}
+@media(max-width:630px){#board{grid-template-columns:1fr}.explore{display:grid;grid-template-columns:1fr 1fr}.explore a{font-size:14px;padding:12px 4px}.switches{gap:5px}#city .switches button{font-size:13px;padding:9px}}

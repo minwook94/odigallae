@@ -127,7 +127,24 @@ const areas=`서울|경복궁|국립민속박물관|궁궐 산책 뒤 옛 생활
 const mapLink=s=>'<a rel="noreferrer" target="_blank" href="https://map.kakao.com/link/search/'+encodeURIComponent(s)+'">'+s+' ↗</a>'
 extra.regions=['전국 주말 나들이 코스','17개 시도에서 한 곳씩 골랐어요. 지역을 선택하고 장소 이름을 누르면 카카오맵에서 위치를 확인할 수 있어요.',
  '<select id="region" aria-label="지역 선택"><option value="">전국 보기</option>'+areas.map(([name],i)=>'<option value="r'+i+'">'+name+'</option>').join('')+'</select>'+areas.map(([name,a,b,tip],i)=>'<article data-area="r'+i+'"><b>'+name+'</b><h2>'+mapLink(a)+' → '+mapLink(b)+'</h2><p>'+tip+'</p><a href="#r'+i+'">'+name+'만 보기</a></article>').join('')]
-extra.seoul=['서울 실시간 혼잡도','서울시 실시간 인구데이터로 나들이 장소를 비교하세요.','<p id="progress">불러오는 중…</p><div id="board"></div>']
+const citySrc=readFileSync('dist/city-data.js','utf8')
+const cityRows=JSON.parse(citySrc.split('=')[1])
+const cityVersion=createHash('sha256').update(citySrc).digest('hex').slice(0,12)
+if(new Set(cityRows.map(r=>r[0])).size!==121)throw Error('Check Seoul coverage')
+extra.seoul=['서울 121곳 실시간 혼잡도','강남역부터 한강공원까지, 지역과 테마로 찾고 시간대별 혼잡도 전망을 비교하세요.',`
+<section id="city">
+<div class="criteria">
+<input id="cityQuery" type="search" maxlength="50" placeholder="강남역, 한강, 성수…" aria-label="서울 장소 검색">
+<select id="district" aria-label="지역"><option value="">모든 지역</option></select>
+<select id="topic" aria-label="테마"><option value="">모든 테마</option></select>
+<select id="order" aria-label="정렬"><option value="quiet">여유로운 순</option><option value="busy">붐비는 순</option><option value="name">가나다순</option></select>
+</div>
+<div class="switches"><button id="onlyCalm" aria-pressed="false">여유만</button><button id="onlySaved" aria-pressed="false">저장한 곳</button><button id="toggleCityMap" aria-expanded="false">지도 보기</button><button id="resetCity">초기화</button></div>
+<div id="cityMapWrap" hidden><div id="cityMap"></div><p>핀은 권역의 대략적인 위치예요. 정확한 길찾기는 카카오맵을 이용하세요.</p></div>
+<p id="progress" role="status">서울시 121곳 · 혼잡도를 불러오는 중…</p>
+<div id="board">${cityRows.map(([id,name,gu])=>'<a href="/seoul#poi'+id+'">'+esc(name)+' · '+gu+'</a>').join('')}</div>
+<p id="citySource">출처 · <a href="https://data.seoul.go.kr/dataList/OA-21778/A/1/datasetView.do" target="_blank" rel="noreferrer">서울특별시 실시간 인구데이터</a> · 한국 시간 기준</p>
+<p>통신 데이터로 추정한 권역별 혼잡도예요. 관측 후 75분이 지났거나 대체 자료인 경우 관측 대기로 표시하고 혼잡도 정렬에서 뒤로 보냅니다. 지역은 대표 지점 기준이에요.</p></section>`]
 for(const [slug,[name,desc,body]] of Object.entries(extra)){
  const page=calendarPage.replace(/<main[^>]*>[\s\S]*?<\/main>/,()=>`<main class="wrap planner"><h1>${name}</h1><p>${desc}</p>${body}</main>`).replace('class="active" aria-current="page"','').replace('/events.js','/'+slug+'.js?v='+createHash('sha256').update(readFileSync('dist/'+slug+'.js')).digest('hex').slice(0,12))
  writeFileSync('dist/'+slug+'.html',page)
@@ -135,13 +152,15 @@ for(const [slug,[name,desc,body]] of Object.entries(extra)){
 for(const [i,slug] of [...paths,'privacy'].entries()){
   const file='dist/'+(slug||'index')+'.html',url=base+slug
   let raw=readFileSync(file,'utf8').replace('</head>','<script defer src="/stats.js"></script></head>')
-  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css?v=2"></head>').replace(slug?'</main>':'<section class="wrap directory">',m=>'<div class="wrap explore"><a href="/meet">중간지점 찾기</a><a href="/regions">전국 나들이</a><a href="/events">주말 행사 보기</a></div>'+m)
+  if(slug!=='privacy')raw=raw.replace('<head>', '<head><script defer src="/city-data.js?v='+cityVersion+'"></script>'+(slug==='seoul'?'<script defer src="/vendor/leaflet.js"></script>':''))
+  if(slug==='seoul')raw=raw.replace('wrap planner','wrap planner cityPage')
+  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css?v=city3"></head>').replace(slug?'</main>':'<section class="wrap directory">',m=>'<div class="wrap explore"><a href="/seoul">서울 121곳 혼잡도</a><a href="/meet">중간지점 찾기</a><a href="/regions">전국 나들이</a><a href="/events">주말 행사 보기</a></div>'+m)
   if(slug!=='privacy')raw=raw.replace('</head>','<script defer src="/'+shareFile+'" data-key="'+(key||'')+'"></script></head>').replace('src="/events.js"','src="/'+eventFile+'"')
   const p=slug==='privacy'?null:locations[i-2], plan=p&&plans[p.id]
   let title,description
   if(!slug){
     title='어디갈래? | 주말 나들이·데이트 코스 추천'
-    description='이번 주말 어디 갈까? 동행과 예산에 맞는 산책·데이트 코스를 추천받고, 비 오는 날 갈 만한 실내 명소와 무료 전시·공연, 축제 일정을 확인하세요.'
+    description='서울 121곳의 실시간 혼잡도를 비교하고 동행과 예산에 맞는 산책·데이트 코스를 추천받고, 비 오는 날 갈 만한 실내 명소와 무료 전시·공연, 축제 일정을 확인하세요.'
     raw=raw.replace('<div id="list" aria-live="polite"></div>','<div id="list" aria-live="polite">'+locations.slice(0,6).map(staticCard).join('')+'</div>')
       .replace('<div id="next-list" class="continuation"></div>','<div id="next-list" class="continuation">'+locations.slice(6).map(staticCard).join('')+'</div>')
       .replace('<h2 id="title"></h2>','<h2 id="title">서울 추천 장소</h2>')

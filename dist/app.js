@@ -139,13 +139,15 @@ async function share(p,trip,native){
 }
 function search(){
  show(`<div class="inside"><h2>장소 검색</h2><label class="searchbar">${ico('Search')}<input type="search" aria-label="장소 검색" placeholder="장소, 자치구, 지하철역, 테마" maxlength="60" autocomplete="off"></label><div id="matches"></div></div>`)
- const input=$('input');input.focus()
+ const input=modal.querySelector('input');input.focus()
  input.oninput=()=>{
- const q=input.value.replace(/\s/g,'').toLowerCase()
+ const q=input.value.replace(/[\s()·]/g,'').toLowerCase()
  const found=places.filter(p=>[p.name,p.gu,p.station,...p.tags,...p.steps,p.id===9?'DDP':''].join('').replace(/\s/g,'').toLowerCase().includes(q))
- $('#matches').innerHTML=found.map(p=>`<button class="match" data-act="detail" data-id="${p.id}"><img src="${p.src}" alt=""><span>${p.name}<small>${p.gu} · ${p.station}</small></span>${ico('ChevronRight')}</button>`).join('')||'<p>검색 결과가 없어요. 다른 지역이나 테마를 입력해 보세요.</p>'
+ const more=cityAreas.filter(([id,name,gu,,,cat])=>q&&(name+gu+cat).replace(/[\s()·]/g,'').toLowerCase().includes(q)).map(([id,name,gu])=>`<a href="/seoul#poi${id}" class="match"><span>${name}<small>${gu} · 실시간 혼잡도</small></span>${ico('ChevronRight')}</a>`).join('')
+ $('#matches').innerHTML=found.map(p=>`<button class="match" data-act="detail" data-id="${p.id}"><img src="${p.src}" alt=""><span>${p.name}<small>${p.gu} · ${p.station}</small></span>${ico('ChevronRight')}</button>`).join('')+more||'<p>검색 결과가 없어요. 다른 지역이나 테마를 입력해 보세요.</p>'
+ $('#matches').insertAdjacentHTML('afterbegin','<a class="match" href="/seoul">서울 121곳 혼잡도 전체 보기 →</a>')
  };input.oninput()
- input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#matches button')?.click()}
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#matches button,#matches a[href*=poi]')?.click()}
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
