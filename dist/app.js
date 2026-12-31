@@ -90,13 +90,15 @@ function steps(p){return p.steps.map((s,i)=>`<a class="step" href="${maps(s)}" t
 const cover=p=>`<div class="cover"><img src="${p.src}" alt="">${badge(p)}${savedButton(p,'round')}</div>`
 const shareBtn=(p,type)=>`<button data-act="share" data-id="${p.id}" data-type="${type}">${ico('Copy')} ${type==='trip'?'코스':'장소'} 복사</button>`
 function detail(p){location.assign('/'+visits[p.id][0])}
+let duration=0
 function picker(){
- show(`<div class="inside"><h2>${ico('Dices')}맞춤 코스 뽑기</h2>${conditions.map(([q,labels,keys],i)=>`<div class="group"><h3>${q}</h3><div class="choices">${labels.map((a,j)=>`<button data-act="choose" data-group="${i}" data-id="${j}" class="option ${settings[i]===j?'on':''}" aria-pressed="${settings[i]===j}">${ico(keys[j])}${a}</button>`).join('')}</div></div>`).join('')}<button class="primary" data-act="roll">${ico('Dice5')}코스 뽑기</button><small>교통비를 제외한 예산이에요. 혼잡도는 예시가 포함될 수 있어요.</small></div>`)
+ show(`<div class="inside"><h2>${ico('Dices')}맞춤 코스 뽑기</h2><div class="group"><h3>산책 시간은 얼마나 있나요?</h3><div class="choices">${[0,45,60,90].map(n=>`<button class="option ${duration===n?'on':''}" data-act="duration" data-id="${n}" aria-pressed="${duration===n}">${n?n+'분 이내':'상관없음'}</button>`).join('')}</div></div>${conditions.map(([q,labels,keys],i)=>`<div class="group"><h3>${q}</h3><div class="choices">${labels.map((a,j)=>`<button data-act="choose" data-group="${i}" data-id="${j}" class="option ${settings[i]===j?'on':''}" aria-pressed="${settings[i]===j}">${ico(keys[j])}${a}</button>`).join('')}</div></div>`).join('')}<button class="primary" data-act="roll">${ico('Dice5')}코스 뽑기</button><small>교통비를 제외한 예산이에요. 혼잡도는 예시가 포함될 수 있어요.</small></div>`)
 }
 const selected=()=>settings.map((v,i)=>conditions[i][1][v])
 function roll(){
  const [who,mood,time,budget,transport]=selected(),h=currentHour(),when=time==='지금'?(h<6||h>=17?'저녁':h<12?'오전':'오후'):time
  let options=places.filter(p=>!(p.id===3&&(when==='저녁'||(time==='지금'&&(h<10||h>=16)))))
+ if(duration)options=options.filter(p=>visits[p.id][1]<=duration)
  if(options.every(p=>seen.includes(p.id)))seen=[]
  const ranked=options.filter(p=>!seen.includes(p.id)).map(p=>{
  let score= Math.random()*3+(p.who.includes(who)?3:0)+(p.when===when?4:0)
@@ -117,14 +119,15 @@ const allowance=['무료 산책 · 간식은 미리 준비해요.','카페나 �
 function trip(p){
  const [who,mood,time,budget,transport]=selected()
  const access=[link(p.steps[0],'출발 지점까지 걷기'),link(p.steps[0],p.station+' 인근 출발 지점 확인'),link(p.steps[0]+' 주변 주차장','출발 지점 주변 주차장 찾기')][settings[4]]
- show(cover(p)+`<div class="inside"><h2>${p.name} 코스</h2><small>${[who,time,transport,'1인 '+budget].join(' · ')}${p.live?' · 서울시 '+p.time:' · 혼잡도 예시'}</small><p>${p.desc}</p>${contextCrowd(p)}${steps(p)}
+ show(cover(p)+`<div class="inside"><h2>${p.name} 코스</h2><small>${[who,time,transport,'1인 '+budget].join(' · ')}${p.live?' · 서울시 '+p.time:' · 혼잡도 예시'}</small><p>${p.desc}</p>${contextCrowd(p)}<h3>약 ${visits[p.id][1]}분 · ${visits[p.id][2]}</h3>${steps(p)}<p>${visits[p.id][3]}</p>
+ <details><summary>비가 오면 · ${visits[p.id][4]}</summary><p>${visits[p.id][5]}</p>${link(visits[p.id][4],'실내 장소 확인')}</details>
  <small>${access} · 이후 도보 이동</small>
  <h3>예산 가이드</h3><p>${allowance[settings[3]]}</p>
  <small>${settings[3]?link(p.steps[1]+' 근처 '+(settings[3]===1?'카페':'맛집'),'주변 '+(settings[3]===1?'카페':'맛집')+' 찾기')+' · ':''}교통비와 유료 입장료는 별도예요.</small>
  <div class="buttons"><button class="secondary" data-act="pick">${ico('SlidersHorizontal')}조건 변경</button><button class="primary" data-act="roll">${ico('RefreshCw')}다시 뽑기</button></div>
  <div class="more">${shareBtn(p,'trip')}<button data-act="native" data-id="${p.id}">${ico('Share2')}공유하기</button></div></div>`)
 }
-function tripURL(p){return 'https://odigallae.com/'+visits[p.id][0]+'?course='+settings.join('')}
+function tripURL(p){return 'https://odigallae.com/'+visits[p.id][0]+'?course='+settings.join('')+(duration?'&duration='+duration:'')}
 async function share(p,trip,native){
  const [who,mood,time,budget,transport]=selected()
  let text='[어디갈래?] '+p.name+'\n'+(trip?[who,time,transport,'1인 '+budget].join(' · ')+'\n'+p.steps.join(' → ')+'\n'+allowance[settings[3]]:p.desc)+'\n'+maps(p.steps[trip?0:1])
@@ -151,7 +154,7 @@ document.addEventListener('click',e=>{
  case 'category':filter=b.dataset.name;render();break
  case 'save':save(id);break
  case 'detail':detail(p);break
- case 'fixed':settings=[1,0,['지금','오전','오후','저녁'].indexOf(p.when),0,0];seen=[p.id];trip(p);break
+ case 'fixed':duration=0;settings=[1,0,['지금','오전','오후','저녁'].indexOf(p.when),0,0];seen=[p.id];trip(p);break
  case 'share':share(p,b.dataset.type==='trip',false);break
  case 'send-place':window.openOdiShare();break
  case 'native':window.openOdiShare({title:p.name+' 코스 | 어디갈래?',text:selected().join(' · ')+' · '+p.steps.join(' → '),url:tripURL(p)});break
@@ -163,6 +166,7 @@ document.addEventListener('click',e=>{
  case 'resetKey':changeKey(true);break
  case 'resetMap':drawMap(mapList);break
  case 'pick':picker();break
+ case 'duration':duration=id;seen=[];for(const x of b.parentNode.children){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))}break
  case 'choose':settings[+b.dataset.group]=id;seen=[];[...b.parentElement.children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});break
  case 'roll':roll();break
  case 'search':search();break
@@ -204,6 +208,8 @@ function restoreTrip(){
  if(!guidePage|| !/^\d{5}$/.test(code))return
  const values=Array.from(code,Number)
  if(values.some((n,i)=>n>=conditions[i][1].length))return
+ const limit=Number(new URLSearchParams(location.search).get("duration"))
+ duration=[45,60,90].includes(limit)?limit:0
  settings=values
  const p=places[+guidePage.dataset.place]
  seen=[p.id];trip(p)
