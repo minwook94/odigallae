@@ -23,28 +23,43 @@ const labels=['이번 주말','축제·행사','무료 전시','무료 공연','
 let mode=Math.max(0,['weekend','festival','exhibition','show','all'].indexOf(location.hash.slice(1))),extra=[],limit=9
 const el=(tag,txt,cls)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(txt)node.textContent=txt;return node}
 const anchor=(label,url)=>Object.assign(el('a',label),{href:url,target:'_blank',rel:'noopener noreferrer'})
+function eventId(e){
+ let h=2166136261
+ for(const c of e.url+'|'+e.start+'|'+e.title)h=Math.imul(h^c.charCodeAt(0),16777619)
+ return 'event-'+(h>>>0).toString(36)
+}
+let focusId=/^#event-[a-z0-9]+$/.test(location.hash)?location.hash.slice(1):''
+if(focusId)mode=4
 function render(){
  const [today,sat,sun]=weekend(Date.now()),start=today>sat?today:sat
  pick('#week-end').textContent=md(sat)+' 토 — '+md(sun)+' 일'
  const visible=[...curated,...extra].filter(e=>e.end>=today&&[e.start<=sun&&e.end>=start,e.type==='축제·행사',e.type==='전시'&&e.fee==='무료',e.type==='공연'&&e.fee==='무료',true][mode])
  visible.sort((a,b)=>Number(b.start===b.end&&b.start<=sun)-Number(a.start===a.end&&a.start<=sun)||a.end.localeCompare(b.end))
- pick('#event-count').textContent=labels[mode]+' · '+visible.length+'건'
+ const index=visible.findIndex(e=>eventId(e)===focusId)
+ if(index>0)visible.unshift(visible.splice(index,1)[0])
+ pick('#event-count').textContent=focusId&&index===-1?'공유한 행사를 찾을 수 없어요. 다른 일정을 확인해 보세요.':labels[mode]+' · '+visible.length+'건'
  root.querySelectorAll('.ev-filter button').forEach((b,i)=>b.setAttribute('aria-pressed',mode===i))
  const grid=pick('#event-list');grid.replaceChildren()
  for(const e of visible.slice(0,limit)){
   const card=el('article',null,'ticket'),top=el('div',null,'stub')
+  card.id=eventId(e)
+  if(card.id===focusId)card.classList.add('featured')
   card.dataset.kind=e.type
   top.append(el('strong',e.type),el('span',e.fee,e.fee==='무료'?'free':''))
   const date=e.start===e.end?md(e.start):md(e.start)+' – '+md(e.end)
   card.append(top,el('h2',e.title),el('b',date+(e.time?'  ·  '+e.time:'')),el('p',[e.area,e.place].filter(Boolean).join(' · '),'venue'),el('p',e.note||'세부 일정과 관람 조건은 공식 안내에서 확인하세요.'))
   const actions=el('div',null,'ev-links')
   actions.append(anchor('공식 안내 ↗',e.url),anchor('지도 보기 ↗','https://map.kakao.com/link/search/'+encodeURIComponent(e.place.split(' ~ ')[0])))
+  const send=el('button','공유')
+  send.setAttribute('aria-label',e.title+' 공유')
+  send.onclick=()=>window.openOdiShare({title:e.title+' | 어디갈래?',text:[e.start===e.end?e.start:e.start+' ~ '+e.end,e.place,e.fee].join(' · '),url:'https://odigallae.com/events#'+card.id})
+  actions.append(send)
   card.append(actions);grid.append(card)
  }
  if(!visible.length)grid.append(el('p','현재 조건에 맞는 등록 일정이 없어요. 전체 일정이나 서울문화포털을 확인해 보세요.','no-result'))
  pick('#more-events').hidden=visible.length<=limit
 }
-labels.forEach((l,i)=>{const b=el('button',l);b.onclick=()=>{mode=i;limit=9;history.replaceState(null,'','#'+['weekend','festival','exhibition','show','all'][i]);render()};pick('.ev-filter').append(b)})
+labels.forEach((l,i)=>{const b=el('button',l);b.onclick=()=>{focusId='';mode=i;limit=9;history.replaceState(null,'','#'+['weekend','festival','exhibition','show','all'][i]);render()};pick('.ev-filter').append(b)})
 pick('#more-events').onclick=()=>{limit+=9;render()}
 render()
 fetch('/api/events',{signal:AbortSignal.timeout(11000)}).then(r=>r.json()).then(data=>{

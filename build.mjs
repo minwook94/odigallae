@@ -93,6 +93,12 @@ const calendarPage=output.replace(/<main>[\s\S]*?<\/main>/,()=>calendar)
   .replace('</head>','<link rel="canonical" href="https://odigallae.com/events"><link rel="stylesheet" href="/events.css"><script defer src="/icons.js"></script><script defer src="/events.js"></script></head>')
 writeFileSync('dist/events.html',calendarPage)
 
+const shareSource=readFileSync('dist/share.js','utf8')
+const shareFile='share.'+createHash('sha256').update(shareSource).digest('hex').slice(0,12)+'.js'
+writeFileSync('dist/'+shareFile,shareSource)
+const eventJs=readFileSync('dist/events.js','utf8')
+const eventFile='events.'+createHash('sha256').update(eventJs).digest('hex').slice(0,12)+'.js'
+writeFileSync('dist/'+eventFile,eventJs)
 // Generate metadata in the HTML response, including for crawlers that do not run JS.
 const base='https://odigallae.com/'
 const brand='어디갈래?'
@@ -103,6 +109,7 @@ const staticCard=(p)=>`<article class="card"><a class="openCard" href="/${plans[
 for(const [i,slug] of [...paths,'privacy'].entries()){
   const file='dist/'+(slug||'index')+'.html',url=base+slug
   let raw=readFileSync(file,'utf8')
+  if(slug!=='privacy')raw=raw.replace('</head>','<script defer src="/'+shareFile+'" data-key="'+(key||'')+'"></script></head>').replace('src="/events.js"','src="/'+eventFile+'"')
   const p=slug==='privacy'?null:locations[i-2], plan=p&&plans[p.id]
   let title,description
   if(!slug){

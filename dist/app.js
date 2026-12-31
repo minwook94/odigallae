@@ -29,7 +29,7 @@ function render(){
    $('#visit-cover').innerHTML=cover(p)
    $('#visit-live').innerHTML=contextCrowd(p)+(p.forecast?.length?'<h3>시간대별 예상 혼잡도</h3><div class="forecast">'+p.forecast.map(f=>'<span>'+f[0]+'시 · '+levels[f[1]]+'</span>').join('')+'</div>':'')
    $('#visit-steps').innerHTML=steps(p)
-   $('#visit-share').innerHTML=shareBtn(p,'place')
+   $('#visit-share').innerHTML=shareBtn(p,'place')+`<button data-act="send-place">${ico('Share2')}공유하기</button>`
    return
  }
  $('#hero').hidden=tab!=='home'
@@ -124,11 +124,12 @@ function trip(p){
  <div class="buttons"><button class="secondary" data-act="pick">${ico('SlidersHorizontal')}조건 변경</button><button class="primary" data-act="roll">${ico('RefreshCw')}다시 뽑기</button></div>
  <div class="more">${shareBtn(p,'trip')}<button data-act="native" data-id="${p.id}">${ico('Share2')}공유하기</button></div></div>`)
 }
+function tripURL(p){return 'https://odigallae.com/'+visits[p.id][0]+'?course='+settings.join('')}
 async function share(p,trip,native){
  const [who,mood,time,budget,transport]=selected()
  let text='[어디갈래?] '+p.name+'\n'+(trip?[who,time,transport,'1인 '+budget].join(' · ')+'\n'+p.steps.join(' → ')+'\n'+allowance[settings[3]]:p.desc)+'\n'+maps(p.steps[trip?0:1])
  try{
- text='https://odigallae.com/'+visits[p.id][0]+'\n'+text
+ text=(trip?tripURL(p):'https://odigallae.com/'+visits[p.id][0])+'\n'+text
  if(native&&navigator.share){await navigator.share({title:p.name,text});return}
  await navigator.clipboard.writeText(text);say(native?'코스를 복사했어요. 대화창에 붙여넣으세요.':'복사했어요. 대화창에 붙여넣으세요.')
  }catch(e){if(e.name!=='AbortError'){show('<div class="inside"><h2>내용 복사하기</h2><p>아래 내용을 복사해서 공유하세요.</p><textarea rows="8" readonly></textarea></div>');$('textarea').value=text;$('textarea').select()}}
@@ -152,7 +153,8 @@ document.addEventListener('click',e=>{
  case 'detail':detail(p);break
  case 'fixed':settings=[1,0,['지금','오전','오후','저녁'].indexOf(p.when),0,0];seen=[p.id];trip(p);break
  case 'share':share(p,b.dataset.type==='trip',false);break
- case 'native':share(p,true,true);break
+ case 'send-place':window.openOdiShare();break
+ case 'native':window.openOdiShare({title:p.name+' 코스 | 어디갈래?',text:selected().join(' · ')+' · '+p.steps.join(' → '),url:tripURL(p)});break
  case 'info':info();break
  case 'crowd':crowdGuide();break
  case 'credits':photoSources();break
@@ -197,4 +199,14 @@ async function loadCrowds(){
  render()
 }
 window.addEventListener('hashchange',route);$('#sort').onchange=render
-clock();setInterval(clock,10000);route();weather();setInterval(weather,900000);loadCrowds();setInterval(loadCrowds,600000)
+function restoreTrip(){
+ const code=new URLSearchParams(location.search).get('course')
+ if(!guidePage|| !/^\d{5}$/.test(code))return
+ const values=Array.from(code,Number)
+ if(values.some((n,i)=>n>=conditions[i][1].length))return
+ settings=values
+ const p=places[+guidePage.dataset.place]
+ seen=[p.id];trip(p)
+ history.replaceState(null,'',location.pathname)
+}
+clock();setInterval(clock,10000);route();restoreTrip();weather();setInterval(weather,900000);loadCrowds();setInterval(loadCrowds,600000)

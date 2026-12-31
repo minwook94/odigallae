@@ -25,3 +25,20 @@
 @media(max-width:570px){.visit .inside .buttons>*{font-size:14px}.openCard .duration{font-size:12px}.visit .more{font-size:14px}.visit .tip{padding:15px}}
 @media(min-width:761px) and (max-width:1080px){.bar{gap:18px}nav{gap:15px}nav>*{font-size:14px;white-space:nowrap}.bar nav svg{display:none}.tools{gap:10px}}
 @media(max-width:390px){nav>*{font-size:12px;white-space:nowrap}}
+.send-box{max-width:420px}
+.send-box .close{font-size:25px}
+.send-box input{width:100%;background:#0b1020;padding:13px;border:1px solid #36415d;border-radius:10px;color:#ccd7ea;font-size:14px}
+.send-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
+.send-actions button{background:#283451;color:white;height:46px;border-radius:12px;font-weight:700}
+.send-actions .talk{background:#fee500;color:#241a10}
+.send-actions .talk:disabled{opacity:.55}
+.send-actions .system-share{grid-column:1/-1}
+.send-box small{color:var(--mint)}
+#send-page{min-height:36px;min-width:30px}
+@media(min-width:761px) and (max-width:1150px){.bar{gap:14px}nav{gap:12px}.tools{gap:10px}.bar nav svg{display:none}.tools a span{display:none}}
+@media(max-width:550px){.tools{gap:9px}.bar{gap:6px}.tools .divider,.tools a span{display:none}}
+.ev-links{flex-wrap:wrap}
+.ev-links button{color:var(--mint);font-weight:600}
+.ticket:target,.ticket.featured{outline:2px solid var(--mint);outline-offset:2px}
+#visit-share{display:flex;gap:12px}
+.visit .more{gap:14px}
