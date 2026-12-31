@@ -192,7 +192,7 @@ async function weather(){
 async function loadCrowds(){
  if(!window.SEOUL_API)return
  try{
- const res=await fetch('/api/crowds',{signal:AbortSignal.timeout(18000)})
+ const res=await fetch('/api/crowds?v=2',{signal:AbortSignal.timeout(18000)})
  if(!res.ok)throw Error()
  const data=await res.json()
  places.forEach(p=>{
