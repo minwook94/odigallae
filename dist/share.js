@@ -21,6 +21,7 @@ function load(){
 }
 function page(){
  const url=new URL(location.pathname,base)
+ if(location.pathname==="/regions"&&/^#r[0-9]{1,2}$/.test(location.hash))url.hash=location.hash
  if(location.pathname==="/meet"&&/^#poll=[a-f0-9-]{36}$/.test(location.hash))url.hash=location.hash
  if(location.pathname==='/events'||location.pathname==='/events.html'){
   url.pathname='/events';url.hash=location.hash

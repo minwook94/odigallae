@@ -12,3 +12,4 @@
 .planner b,.planner a{color:var(--mint)}
 .planner b{font-size:22px}
 .planner [hidden]{display:none}
+.planner article h2{font-size:clamp(17px,3vw,23px);margin:10px 0;word-break:keep-all}.planner article h2 a{color:white}.planner select option{background:#192438}

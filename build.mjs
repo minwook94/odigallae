@@ -76,7 +76,7 @@ for(const p of locations){
     .replace(/<meta name="description".*?>/,'<meta name="description" content="'+walk+'">')
   writeFileSync('dist/'+slug+'.html',pageHtml)
 }
-const paths=['','events',...plans.map(row=>row[0]),'meet']
+const paths=['','events',...plans.map(row=>row[0]),'meet','regions']
 writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>https://odigallae.com/'+path+'</loc></url>').join('\n')+'</urlset>')
 
 const calendar=readFileSync('dist/calendar.fragment','utf8')
@@ -107,14 +107,34 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceA
 const credits=readData('photos','photos')
 const staticCard=(p)=>`<article class="card"><a class="openCard" href="/${plans[p.id][0]}"><span class="picture"><img src="${p.src}" loading="lazy" alt="${esc(p.name)}"></span><span class="cardTitle">${esc(p.name)}</span><span class="loc">${p.gu} · ${p.station}</span><span class="duration">${plans[p.id][1]}분 산책</span></a></article>`
 const extra={meet:['지하철 중간지점 찾기','출발역 2~4곳을 입력하고 정거장 수와 환승 횟수로 서울 약속 장소 세 곳을 비교하세요.',`<form id="finder">${[1,2,3,4].map((n,i)=>'<label>출발역 '+n+(i>1?' (선택)':'')+'<input autocomplete="off" list="stations" placeholder="'+['신촌','잠실','사당','노원'][i]+'" '+(i<2?'required':'')+'></label>').join('')}<datalist id="stations"></datalist><button>중간지점 찾기</button></form><p>수도권 1~9호선 일부 구간 기준 · 환승 1회를 3정거장으로 계산해 가장 부담이 큰 사람의 점수가 낮은 순으로 골라요. 급행·대기·실제 소요 시간은 반영하지 않아요.</p><div id="results" aria-live="polite"></div><div id="poll"></div>`]}
+const areas=`서울|경복궁|국립민속박물관|궁궐 산책 뒤 옛 생활 도구와 풍속 전시를 둘러보세요.
+부산|해운대해수욕장|동백섬|해변 서쪽으로 걸어 동백섬 해안 산책로를 따라가세요.
+대구|김광석 다시그리기 길|방천시장|벽화와 노랫말을 구경한 뒤 시장에서 한 끼를 즐겨보세요.
+인천|인천 차이나타운|자유공원|차이나타운에서 식사하고 오르막을 따라 항구 전망을 보러 가세요.
+광주|국립아시아문화전당|광주 동명동 카페거리|전시 후 취향에 맞는 카페를 골라 쉬어 가세요.
+대전|한밭수목원|대전시립미술관|정원 산책과 미술 관람을 묶고 쉬는 날은 미리 확인하세요.
+울산|태화강 국가정원|십리대숲|정원이 넓어 시간이 짧으면 대숲을 중심으로 둘러보세요.
+세종|세종호수공원|국립세종도서관|호수 산책을 마치고 책을 고르며 쉬어 가세요.
+경기|수원 화성행궁|행리단길|행궁 관람 뒤 골목을 걸으며 간식과 소품 가게를 찾아보세요.
+강원|강릉 경포해변|경포호|바닷바람이 강하면 호수 쪽으로 이동해 짧게 산책하세요.
+충북|청주 상당산성|상당산성 자연마당|성곽의 경사를 고려해 편한 신발을 준비하세요.
+충남|공주 공산성|공주 산성시장|성곽에서 금강을 내려다본 뒤 시장 쪽으로 이동하세요.
+전북|전주 경기전|전주 한옥마을|경기전 관람 후 한옥 골목으로 이어지는 길을 걸어보세요.
+전남|여수 이순신광장|여수 해양공원|해 질 무렵 광장에서 출발해 바닷가 불빛을 감상하세요.
+경북|경주 대릉원|황리단길|고분 사이를 걷고 골목에서 식사할 곳을 골라보세요.
+경남|통영 중앙시장|동피랑 벽화마을|시장에서 간식을 사고 경사진 골목을 따라 올라가세요.
+제주|제주 동문시장|탑동광장|시장 구경 후 바닷가 광장으로 걸어 나가세요.`.split('\n').map(s=>s.split('|'))
+const mapLink=s=>'<a rel="noreferrer" target="_blank" href="https://map.kakao.com/link/search/'+encodeURIComponent(s)+'">'+s+' ↗</a>'
+extra.regions=['전국 주말 나들이 코스','17개 시도에서 한 곳씩 골랐어요. 지역을 선택하고 장소 이름을 누르면 카카오맵에서 위치를 확인할 수 있어요.',
+ '<select id="region" aria-label="지역 선택"><option value="">전국 보기</option>'+areas.map(([name],i)=>'<option value="r'+i+'">'+name+'</option>').join('')+'</select>'+areas.map(([name,a,b,tip],i)=>'<article data-area="r'+i+'"><b>'+name+'</b><h2>'+mapLink(a)+' → '+mapLink(b)+'</h2><p>'+tip+'</p><a href="#r'+i+'">'+name+'만 보기</a></article>').join('')]
 for(const [slug,[name,desc,body]] of Object.entries(extra)){
- const page=calendarPage.replace(/<main[^>]*>[\s\S]*?<\/main>/,()=>`<main class="wrap planner"><h1>${name}</h1><p>${desc}</p>${body}</main>`).replace('class="active" aria-current="page"','').replace('/events.js','/'+slug+'.js')
+ const page=calendarPage.replace(/<main[^>]*>[\s\S]*?<\/main>/,()=>`<main class="wrap planner"><h1>${name}</h1><p>${desc}</p>${body}</main>`).replace('class="active" aria-current="page"','').replace('/events.js','/'+slug+'.js?v='+createHash('sha256').update(readFileSync('dist/'+slug+'.js')).digest('hex').slice(0,12))
  writeFileSync('dist/'+slug+'.html',page)
 }
 for(const [i,slug] of [...paths,'privacy'].entries()){
   const file='dist/'+(slug||'index')+'.html',url=base+slug
   let raw=readFileSync(file,'utf8').replace('</head>','<script defer src="/stats.js"></script></head>')
-  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css"></head>').replace(slug?'</main>':'<section class="wrap directory">',m=>'<div class="wrap explore"><a href="/meet">중간지점 찾기</a><a href="/events">주말 행사 보기</a></div>'+m)
+  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css?v=2"></head>').replace(slug?'</main>':'<section class="wrap directory">',m=>'<div class="wrap explore"><a href="/meet">중간지점 찾기</a><a href="/regions">전국 나들이</a><a href="/events">주말 행사 보기</a></div>'+m)
   if(slug!=='privacy')raw=raw.replace('</head>','<script defer src="/'+shareFile+'" data-key="'+(key||'')+'"></script></head>').replace('src="/events.js"','src="/'+eventFile+'"')
   const p=slug==='privacy'?null:locations[i-2], plan=p&&plans[p.id]
   let title,description
