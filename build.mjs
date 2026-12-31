@@ -76,7 +76,7 @@ for(const p of locations){
     .replace(/<meta name="description".*?>/,'<meta name="description" content="'+walk+'">')
   writeFileSync('dist/'+slug+'.html',pageHtml)
 }
-const paths=['','events',...plans.map(row=>row[0]),'meet','regions']
+const paths=['','events',...plans.map(row=>row[0]),'meet','regions','seoul']
 writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>https://odigallae.com/'+path+'</loc></url>').join('\n')+'</urlset>')
 
 const calendar=readFileSync('dist/calendar.fragment','utf8')
@@ -127,6 +127,7 @@ const areas=`서울|경복궁|국립민속박물관|궁궐 산책 뒤 옛 생활
 const mapLink=s=>'<a rel="noreferrer" target="_blank" href="https://map.kakao.com/link/search/'+encodeURIComponent(s)+'">'+s+' ↗</a>'
 extra.regions=['전국 주말 나들이 코스','17개 시도에서 한 곳씩 골랐어요. 지역을 선택하고 장소 이름을 누르면 카카오맵에서 위치를 확인할 수 있어요.',
  '<select id="region" aria-label="지역 선택"><option value="">전국 보기</option>'+areas.map(([name],i)=>'<option value="r'+i+'">'+name+'</option>').join('')+'</select>'+areas.map(([name,a,b,tip],i)=>'<article data-area="r'+i+'"><b>'+name+'</b><h2>'+mapLink(a)+' → '+mapLink(b)+'</h2><p>'+tip+'</p><a href="#r'+i+'">'+name+'만 보기</a></article>').join('')]
+extra.seoul=['서울 실시간 혼잡도','서울시 실시간 인구데이터로 나들이 장소를 비교하세요.','<p id="progress">불러오는 중…</p><div id="board"></div>']
 for(const [slug,[name,desc,body]] of Object.entries(extra)){
  const page=calendarPage.replace(/<main[^>]*>[\s\S]*?<\/main>/,()=>`<main class="wrap planner"><h1>${name}</h1><p>${desc}</p>${body}</main>`).replace('class="active" aria-current="page"','').replace('/events.js','/'+slug+'.js?v='+createHash('sha256').update(readFileSync('dist/'+slug+'.js')).digest('hex').slice(0,12))
  writeFileSync('dist/'+slug+'.html',page)

@@ -15,26 +15,35 @@ async function read([number,area],key) {
    {redirect:'error',signal:AbortSignal.timeout(8000)})
  if(!res.ok) return
  const row=(await res.json())['SeoulRtd.citydata_ppltn']?.[0]
- if(row?.AREA_CD!==code || row.REPLACE_YN==='Y') return
+ if(row?.AREA_CD!==code || !row.AREA_NM) return
+ const info={area:row.AREA_NM,id:number}
+ if(row.REPLACE_YN==='Y') return info
  const now=Date.now(),age=now-stamp(row.PPLTN_TIME),level=levels.indexOf(row.AREA_CONGEST_LVL)
- if(!(age>=0 && age<=4500000) || level<0) return
+ if(!(age>=0 && age<=4500000) || level<0) return info
  const forecast=[]
  for(const f of Array.isArray(row.FCST_PPLTN)?row.FCST_PPLTN:[]){
    const delta=stamp(f?.FCST_TIME)-now, n=levels.indexOf(f?.FCST_CONGEST_LVL)
    if(delta>0 && delta<=43200000 && n>=0) forecast.push([f.FCST_TIME.slice(11,13),n])
  }
- return {area,time:row.PPLTN_TIME.slice(5).replace('-','/'),level,forecast:forecast.slice(0,12)}
+ return {...info,stamp:stamp(row.PPLTN_TIME),time:row.PPLTN_TIME.slice(5).replace('-','/'),level,forecast:forecast.slice(0,12)}
 }
 export async function onRequestGet({env,request,waitUntil}) {
  const key=env.SEOUL_API_KEY?.trim() || 'sample'
  if(!/^[a-zA-Z0-9]{1,128}$/.test(key)) return Response.json({})
+ const batch=new URL(request.url).searchParams.get('batch')
+ if(batch!==null&&!/^[0-7]$/.test(batch))return Response.json({}, {status:400})
  const url=new URL('/api/crowds',request.url)
  url.search=key==='sample'?'sample':'live'
+ if(batch!==null)url.search+='&batch='+batch
  const cache=caches.default, hit=await cache.match(url.href)
  if(hit) return hit
- const results=await Promise.allSettled(areas.map(a=>read(a,key)))
+ const targets=batch===null?areas:Array.from({length:16},(_,i)=>[+batch*16+i+1])
+ const results=[]
+ for(let i=0;i<targets.length;i+=5){
+   results.push(...await Promise.allSettled(targets.slice(i,i+5).map(a=>read(a,key))))
+ }
  const data={}
- results.forEach(({value},i)=>{if(value)data[i]=value})
+ results.forEach(({value},i)=>{if(value&&(batch!==null||value.stamp))data[batch===null?i:value.id]=value})
  const ttl=Object.keys(data).length?600:90
  const response=Response.json(data,{headers:{'Cache-Control':'public, max-age='+ttl}})
  waitUntil(cache.put(url.href,response.clone()))
