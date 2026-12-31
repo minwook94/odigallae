@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1022">
+<title>어디갈래? — 서울 나들이 지도와 맞춤 코스</title>
+<meta name="description" content="서울에서 오늘 떠날 곳을 골라보세요. 한강 산책부터 성수 카페거리까지, 나만의 서울 나들이 코스를 추천해 드려요.">
+<link rel="icon" href="assets/pin.svg">
+<link rel="preload" href="vendor/font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hero.webp" as="image">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/leaflet.js"></script>
+<script defer src="icons.js"></script>
+<script defer src="data.js"></script>
+<script defer src="photos.js"></script>
+<script defer src="guide.js"></script>
+<script defer src="map-provider.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a href="#" class="brand" aria-label="어디갈래 홈"><img width="34" height="38" src="assets/pin.svg" alt="">어디갈래<span>?</span></a>
+<nav><a href="#" data-tab="home"><i data-i="Compass"></i>둘러보기</a><a href="#map" data-tab="map"><i data-i="Map"></i>서울 지도</a><button data-act="pick"><i data-i="Dices"></i>코스 뽑기</button></nav>
+<div class="tools"><button data-act="search" aria-label="장소 검색"><i data-i="Search"></i></button><span class="divider"></span><a href="#saved" data-tab="saved" aria-label="저장한 장소"><i data-i="Bookmark"></i><span>저장함</span><b id="count"></b></a></div></div></header>
+<main>
+<section id="hero">
+<div class="sky" aria-hidden="true"></div>
+<div class="wrap intro">
+<div class="meta"><i data-i="MapPin"></i>서울<span></span><time id="clock"></time><span class="wline" hidden></span><div id="weather"></div></div>
+<h1>오늘, <strong>어디갈래?</strong><em aria-hidden="true"></em></h1>
+<p>서울 곳곳을 둘러보고, 나에게 딱 맞는 코스를 찾아보세요.</p>
+<div class="buttons"><button data-act="pick" class="primary"><i data-i="Dice5"></i>맞춤 코스 뽑기</button><a class="secondary" href="#map"><i data-i="Map"></i>지도에서 보기</a></div>
+</div>
+</section>
+<section class="wrap directory">
+<div class="heading"><h2 id="title"></h2><button class="info" data-act="crowd"><span id="source">혼잡도 안내</span><i data-i="Info"></i></button>
+<label class="sort"><select id="sort" aria-label="장소 정렬"><option value="rec">추천순</option><option value="quiet">여유로운 순</option><option value="busy">붐비는 순</option><option value="name">가나다순</option></select><i data-i="ChevronDown"></i></label></div>
+<div id="filters"></div>
+<div id="mapBox" hidden><div id="map-legend"><div id="legend-items"></div><button data-act="resetMap">전체 보기</button></div><div id="map"></div><div id="kakao-canvas" hidden></div><div id="mapNote"></div></div>
+<div id="list" aria-live="polite"></div>
+</section></main>
+<footer class="wrap"><span>© 2026 어디갈래? <b>·</b> 제작 토리</span><button data-act="credits">사진 출처</button><button data-act="info">데이터 출처 및 안내</button><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather by Open-Meteo</a></footer>
+<dialog aria-label="상세 보기" id="modal"></dialog>
+<div id="toast" role="status"></div>
+</body></html>

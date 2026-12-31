@@ -1,0 +1,192 @@
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], ico=n=>icons[n]||'', modal=$('#modal'),toast=$('#toast')
+const flame='<svg viewBox="0 0 24 26" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ff633e" d="M10 0h3v2h3v3h2v6h2V8h2v5h2v7h-2v3h-4v2H6v-2H3v-3H1v-8h2V8h2v4h2V7h3z"/><path fill="#ffac49" d="M11 6h2v3h2v6h3v-2h2v7h-2v3h-3v2H8v-2H6v-3H4v-5h3v2h2v-5h2z"/><path fill="#fff6a4" d="M12 15h2v4h2v4h-2v2h-4v-2H8v-4h2v-2h2z"/></svg>'
+const currentHour=()=>Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',timeZone:'Asia/Seoul',hourCycle:'h23'}).format(new Date()))
+const clock=()=>$('#clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'})
+all('[data-i]').forEach(i=>i.innerHTML=ico(i.dataset.i))
+$('.sky').innerHTML=Array.from({length:24},(_,i)=>'<b style="left:'+((i*37+3)%99)+'%;top:'+((i*19+7)%39)+'%;width:'+(i%4*2+4)+'px;aspect-ratio:1;animation-delay:-'+(i%7*.49)+'s"></b>').join('')
+let saved=[],tab='home',filter='전체',settings=[1,0,0,2,0],timer,seen=[],map,marks,rain=false
+try{saved=JSON.parse(localStorage.getItem('odi-places')||'[]').filter(id=>places[id])}catch{saved=[]}
+function say(s){clearTimeout(timer);(modal.open?modal:document.body).append(toast);toast.textContent=s;toast.className='show';timer=setTimeout(()=>toast.className='',2100)}
+function save(id){
+ const remove=saved.includes(id)
+ saved=remove?saved.filter(i=>i!==id):[id,...saved]
+ let ok=true
+ try{localStorage.setItem('odi-places',JSON.stringify(saved))}catch{ok=false}
+ all('[data-act=save]').filter(b=>+b.dataset.id===id).forEach(b=>{b.classList.toggle('saved',!remove);b.setAttribute('aria-pressed',String(!remove));b.setAttribute('aria-label',places[id].name+(remove?' 저장':' 저장 취소'))})
+ $('#count').textContent=saved.length||''
+ if(tab==='saved')render()
+ say(!ok?'이 창에서만 변경돼요.':remove?'저장함에서 삭제했어요.':'저장함에 담았어요.')
+}
+function savedButton(p,cls='save'){const on=saved.includes(p.id);return `<button class="${cls} ${on?'saved':''}" data-act="save" data-id="${p.id}" aria-pressed="${on}" aria-label="${p.name} ${on?'저장 취소':'저장'}">${ico('Bookmark')}</button>`}
+const badge=p=>`<span class="badge l${p.level}">${levels[p.level]}${p.live?'':' · 예시'}</span>`
+const loc=p=>`<span class="loc">${ico("MapPin")}${p.gu} · ${p.station}</span>`
+const card=(p,index)=>`<article class="card"><button data-act="detail" data-id="${p.id}" class="openCard"><span class="picture"><img src="${p.src}" alt="" loading="${p.id<4?'eager':'lazy'}">${badge(p)}</span><span class="cardTitle">${tab==='map'?'<small>'+(index+1)+'. </small>':''}${p.name}</span>${loc(p)}<span class="tags">${p.tags.map(t=>'#'+t).join(' ')}</span></button>${savedButton(p)}</article>`
+function render(){
+ $('#hero').hidden=tab!=='home'
+ $('#title').innerHTML=tab==='home'?flame+'서울 추천 장소':tab==='map'?ico('Map')+'서울 지도':ico('Bookmark')+'저장함'
+ $('#mapBox').hidden=tab!=='map'
+ $('#count').textContent=saved.length||''
+ $('#source').textContent='혼잡도 안내'
+ all('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab))
+ $('#filters').innerHTML=Object.entries(cats).map(([name,key])=>`<button class="${name===filter?'on':''}" aria-pressed="${name===filter}" data-act="category" data-name="${name}">${ico(key)}${name}</button>`).join('')
+ const list=(tab==='saved'?saved.map(id=>places[id]):places).filter(p=>filter==='전체'||p.tags.includes(filter))
+ switch($('#sort').value){
+ case 'quiet':list.sort((a,b)=>a.level-b.level);break
+ case 'busy':list.sort((a,b)=>b.level-a.level);break
+ case 'name':list.sort((a,b)=>a.name.localeCompare(b.name,'ko'));break
+ }
+ $('#list').innerHTML=list.map(card).join('')||`<div class="empty">${ico('Bookmark')}<h3>${saved.length?'이 분류에 저장한 곳이 없어요':'아직 저장한 장소가 없어요'}</h3><p>마음에 드는 장소의 북마크를 눌러 보세요.</p><a class="primary" href="#">장소 둘러보기</a></div>`
+ if(tab==='map'){
+ $('#legend-items').innerHTML=levels.map((n,i)=>'<span class="l'+i+'"><b class="dot"></b>'+n+'</span>').join('')
+ drawMap(list)
+ }
+}
+function leafletMap(list){
+ const mobile=innerWidth<970
+ if(!map){
+ map=L.map('map',{scrollWheelZoom:false,minZoom:10,maxZoom:18,attributionControl:true}).setView([37.55,127],12)
+ map.attributionControl.setPrefix(false)
+ const river=[[37.58,126.84],[37.565,126.89],[37.54,126.92],[37.525,126.949],[37.505,126.982],[37.518,127.015],[37.537,127.041],[37.524,127.072],[37.519,127.104],[37.54,127.125],[37.558,127.14]]
+ const water=L.polyline(river,{color:'#336fa6',weight:17,interactive:false,pane:'tilePane'}).addTo(map)
+ let tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',maxZoom:18})
+ tiles.on('tileerror',()=>{$('#mapNote').textContent='배경 지도를 불러오지 못해 장소 위치만 표시해요. 핀을 누르면 자세히 볼 수 있어요.'})
+ tiles.once('tileload',()=>water.remove());tiles.addTo(map);marks=L.layerGroup().addTo(map)
+ }
+ map.invalidateSize();marks.clearLayers()
+ const bounds=[]
+ list.forEach((p,i)=>{
+  const ll=[p.lat,p.lng];bounds.push(ll)
+  const label=mobile?i+1:p.name
+  const side=sideFor(p)
+  L.marker(ll,{title:p.name,alt:p.name,icon:L.divIcon({className:'marker '+side+' l'+p.level,html:`<span>${label}</span>`,iconSize:[28,32]})}).on('click',()=>detail(p)).addTo(marks)
+ })
+ map.fitBounds(bounds,{padding:[mobile?36:145,65],maxZoom:14,animate:false})
+ $('#mapNote').textContent=mobile?'숫자는 아래 장소 순서예요. 핀을 눌러 자세히 보세요.':'핀을 선택하면 장소 정보와 추천 코스를 볼 수 있어요.'
+}
+function show(html){
+ document.body.append(toast);toast.className=''
+ modal.innerHTML=`<button class="close" data-act="close" aria-label="닫기">${ico("X")}</button>`+html
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
+modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}})
+modal.addEventListener('close',()=>{document.body.append(toast);toast.className=''})
+const maps=q=>'https://map.kakao.com/link/search/'+encodeURIComponent(q)
+const link=(q,t)=>`<a target="_blank" rel="noopener noreferrer" href="${maps(q)}">${t}</a>`
+function steps(p){return p.steps.map((s,i)=>`<a class="step" href="${maps(s)}" target="_blank" rel="noopener noreferrer"><b>${i+1}</b>${s}${ico('MapPin')}</a>`).join('')}
+const cover=p=>`<div class="cover"><img src="${p.src}" alt="">${badge(p)}${savedButton(p,'round')}</div>`
+const shareBtn=(p,type)=>`<button data-act="share" data-id="${p.id}" data-type="${type}">${ico('Copy')} ${type==='trip'?'코스':'장소'} 복사</button>`
+function detail(p){
+ const forecast=p.forecast?.map(f=>`<span>${f[0]}시 · ${levels[f[1]]}</span>`).join('')
+ show(cover(p)+`<div class="inside"><h2>${p.name}</h2>${loc(p)}<p>${p.desc}</p>${contextCrowd(p)}
+ ${forecast?'<h3>시간대별 예상 혼잡도</h3><small>서울시가 예측한 지역별 혼잡도예요. 행사나 날씨에 따라 달라질 수 있어요.</small><div class="forecast">'+forecast+'</div>':''}
+ <h3>추천 산책 코스 · ${p.when}</h3>${steps(p)}
+ <div class="buttons"><a class="secondary" href="${maps(p.name)}" target="_blank" rel="noreferrer">${ico('Map')}카카오맵</a><button class="primary" data-act="fixed" data-id="${p.id}">${ico('Route')}이 코스 보기</button></div>
+ <div class="more">${shareBtn(p,'place')}<button data-act="pick">${ico('Dices')}맞춤 코스 뽑기</button></div></div>`)
+}
+function picker(){
+ show(`<div class="inside"><h2>${ico('Dices')}맞춤 코스 뽑기</h2>${conditions.map(([q,labels,keys],i)=>`<div class="group"><h3>${q}</h3><div class="choices">${labels.map((a,j)=>`<button data-act="choose" data-group="${i}" data-id="${j}" class="option ${settings[i]===j?'on':''}" aria-pressed="${settings[i]===j}">${ico(keys[j])}${a}</button>`).join('')}</div></div>`).join('')}<button class="primary" data-act="roll">${ico('Dice5')}코스 뽑기</button><small>교통비를 제외한 예산이에요. 혼잡도는 예시가 포함될 수 있어요.</small></div>`)
+}
+const selected=()=>settings.map((v,i)=>conditions[i][1][v])
+function roll(){
+ const [who,mood,time,budget,transport]=selected(),h=currentHour(),when=time==='지금'?(h<6||h>=17?'저녁':h<12?'오전':'오후'):time
+ let options=places.filter(p=>!(p.id===3&&(when==='저녁'||(time==='지금'&&(h<10||h>=16)))))
+ if(options.every(p=>seen.includes(p.id)))seen=[]
+ const ranked=options.filter(p=>!seen.includes(p.id)).map(p=>{
+ let score= Math.random()*3+(p.who.includes(who)?3:0)+(p.when===when?4:0)
+ if(when==='저녁'&&p.tags.includes('야경'))score+=2
+ if(mood==='한적한')score+=4*(3-p.level)
+ if(mood==='활기찬')score+=4*p.level
+ if(mood==='감성적인'&&(p.tags.includes('데이트')||p.tags.includes('카페')))score+=4
+ if(transport==='자동차'&&[0,2,8,9,11].includes(p.id))score+=3
+ if(transport==='도보'&&p.tags.includes('산책'))score+=2
+ if(!settings[3]&&p.tags.includes('산책'))score+=3
+ if(settings[3]&&p.tags.includes('카페'))score+=1
+ if(rain&&time==='지금'&&(p.tags.includes('카페')||p.id===9))score+=4
+ return {p,score}
+ }).sort((a,b)=>b.score-a.score)
+ const p=ranked[0].p;seen.push(p.id);trip(p)
+}
+const allowance=['무료 산책 · 간식은 미리 준비해요.','카페나 간식에 1만원 이내','식사 2만원과 카페 1만원 이내','식사 2만원, 카페 1만원과 쇼핑 2만원 이내']
+function trip(p){
+ const [who,mood,time,budget,transport]=selected()
+ const access=[link(p.steps[0],'출발 지점까지 걷기'),link(p.steps[0],p.station+' 인근 출발 지점 확인'),link(p.steps[0]+' 주변 주차장','출발 지점 주변 주차장 찾기')][settings[4]]
+ show(cover(p)+`<div class="inside"><h2>${p.name} 코스</h2><small>${[who,time,transport,'1인 '+budget].join(' · ')}${p.live?' · 서울시 '+p.time:' · 혼잡도 예시'}</small><p>${p.desc}</p>${contextCrowd(p)}${steps(p)}
+ <small>${access} · 이후 도보 이동</small>
+ <h3>예산 가이드</h3><p>${allowance[settings[3]]}</p>
+ <small>${settings[3]?link(p.steps[1]+' 근처 '+(settings[3]===1?'카페':'맛집'),'주변 '+(settings[3]===1?'카페':'맛집')+' 찾기')+' · ':''}교통비와 유료 입장료는 별도예요.</small>
+ <div class="buttons"><button class="secondary" data-act="pick">${ico('SlidersHorizontal')}조건 변경</button><button class="primary" data-act="roll">${ico('RefreshCw')}다시 뽑기</button></div>
+ <div class="more">${shareBtn(p,'trip')}<button data-act="native" data-id="${p.id}">${ico('Share2')}공유하기</button></div></div>`)
+}
+async function share(p,trip,native){
+ const [who,mood,time,budget,transport]=selected()
+ let text='[어디갈래?] '+p.name+'\n'+(trip?[who,time,transport,'1인 '+budget].join(' · ')+'\n'+p.steps.join(' → ')+'\n'+allowance[settings[3]]:p.desc)+'\n'+maps(p.steps[trip?0:1])
+ try{
+ if(native&&navigator.share){await navigator.share({title:p.name,text});return}
+ await navigator.clipboard.writeText(text);say(native?'코스를 복사했어요. 대화창에 붙여넣으세요.':'복사했어요. 대화창에 붙여넣으세요.')
+ }catch(e){if(e.name!=='AbortError'){show('<div class="inside"><h2>내용 복사하기</h2><p>아래 내용을 복사해서 공유하세요.</p><textarea rows="8" readonly></textarea></div>');$('textarea').value=text;$('textarea').select()}}
+}
+function search(){
+ show(`<div class="inside"><h2>장소 검색</h2><label class="searchbar">${ico('Search')}<input type="search" aria-label="장소 검색" placeholder="장소, 자치구, 지하철역, 테마" maxlength="60" autocomplete="off"></label><div id="matches"></div></div>`)
+ const input=$('input');input.focus()
+ input.oninput=()=>{
+ const q=input.value.replace(/\s/g,'').toLowerCase()
+ const found=places.filter(p=>[p.name,p.gu,p.station,...p.tags,...p.steps,p.id===9?'DDP':''].join('').replace(/\s/g,'').toLowerCase().includes(q))
+ $('#matches').innerHTML=found.map(p=>`<button class="match" data-act="detail" data-id="${p.id}"><img src="${p.src}" alt=""><span>${p.name}<small>${p.gu} · ${p.station}</small></span>${ico('ChevronRight')}</button>`).join('')||'<p>검색 결과가 없어요. 다른 지역이나 테마를 입력해 보세요.</p>'
+ };input.oninput()
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#matches button')?.click()}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return
+ const id=Number(b.dataset.id),p=places[id]
+ switch(b.dataset.act){
+ case 'category':filter=b.dataset.name;render();break
+ case 'save':save(id);break
+ case 'detail':detail(p);break
+ case 'fixed':settings=[1,0,['지금','오전','오후','저녁'].indexOf(p.when),0,0];seen=[p.id];trip(p);break
+ case 'share':share(p,b.dataset.type==='trip',false);break
+ case 'native':share(p,true,true);break
+ case 'info':info();break
+ case 'crowd':crowdGuide();break
+ case 'credits':photoSources();break
+ case 'settings':mapSettings();break
+ case 'connect':changeKey(false);break
+ case 'resetKey':changeKey(true);break
+ case 'resetMap':drawMap(mapList);break
+ case 'pick':picker();break
+ case 'choose':settings[+b.dataset.group]=id;seen=[];[...b.parentElement.children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});break
+ case 'roll':roll();break
+ case 'search':search();break
+ case 'close':modal.close()
+ }
+})
+function route(){
+ modal.close();tab=['#map','#saved'].includes(location.hash)?location.hash.slice(1):'home'
+ filter='전체';$('#filters').scrollLeft=0;$('#sort').value='rec';render();window.scrollTo(0,0)
+}
+async function weather(){
+ const el=$('#weather')
+ try{
+ const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=temperature_2m,weather_code&timezone=Asia%2FSeoul',{signal:AbortSignal.timeout(7500)})
+ const {current:c}=await r.json()
+ if(!Number.isFinite(c.temperature_2m)||Math.abs(Date.now()-Date.parse(c.time+':00+09:00'))>5400000)throw Error()
+ const code=c.weather_code;rain=code>=50
+ const symbol=code>=95?'CloudLightning':code>=71&&code<=77||code>=85?'Snowflake':rain?'CloudRain':code>=3?'Cloud':currentHour()>=18||currentHour()<6?'CloudMoon':code?'CloudSun':'Sun'
+ el.innerHTML=ico(symbol)+Math.round(c.temperature_2m)+'°C';el.title='서울 기온 · '+c.time.slice(11)+' 기준';$('.wline').hidden=false
+ }catch{el.innerHTML='';$('.wline').hidden=true;rain=false}
+}
+async function loadCrowds(){
+ if(!window.SEOUL_API)return
+ try{
+ const res=await fetch('/api/crowds',{signal:AbortSignal.timeout(18000)})
+ if(!res.ok)throw Error()
+ const data=await res.json()
+ places.forEach(p=>{
+ const c=data[p.id];p.live=!!(c&&levels[c.level]);p.level=p.live?c.level:p.example
+ p.time=c?.time;p.area=c?.area;p.forecast=c?.forecast
+ })
+ }catch{places.forEach(p=>{p.live=false;p.level=p.example;p.forecast=null})}
+ render()
+}
+window.addEventListener('hashchange',route);$('#sort').onchange=render
+clock();setInterval(clock,10000);route();weather();setInterval(weather,900000);loadCrowds();setInterval(loadCrowds,600000)
