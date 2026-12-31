@@ -31,7 +31,7 @@ export async function onRequestGet({env,request,waitUntil}) {
  const key=env.SEOUL_API_KEY?.trim() || 'sample'
  if(!/^[a-zA-Z0-9]{1,128}$/.test(key)) return Response.json({})
  const batch=new URL(request.url).searchParams.get('batch')
- if(batch!==null&&!/^[0-7]$/.test(batch))return Response.json({}, {status:400})
+ if(batch!==null&&!/^[0-8]$/.test(batch))return Response.json({}, {status:400})
  const url=new URL('/api/crowds',request.url)
  url.search=key==='sample'?'sample':'live'
  if(batch!==null)url.search+='&batch='+batch

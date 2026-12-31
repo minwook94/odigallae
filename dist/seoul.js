@@ -14,4 +14,4 @@ function paint(){
 async function load(batch){
  try{const res=await fetch('/api/crowds?batch='+batch);Object.assign(data,await res.json());paint()}catch{}
 }
-Promise.all(Array.from({length:2},async(_,i)=>{for(let n=i;n<8;n+=2)await load(n)}))
+Promise.all(Array.from({length:2},async(_,i)=>{for(let n=i;n<9;n+=2)await load(n)}))
