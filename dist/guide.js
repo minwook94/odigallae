@@ -18,8 +18,8 @@ function aboutCrowds(){
 }
 function statusText(){
  const count=places.filter(p=>p.live).length
- if(!count)return '현재 12곳 모두 예시입니다. 혼잡도순 정렬과 맞춤 코스 추천에도 미리 정한 예시 단계가 반영돼요. 실제 방문 전에는 서울시 지도에서 확인해 주세요.'
- return '서울시 자료를 받은 '+count+'곳은 상세 화면에 지역명과 관측 시각을 표시해요. 관측 시각과 조회 시각에 차이가 있어요.'+(count<12?' 나머지 장소는 예시로 표시하며, 정렬과 추천에도 이 값이 반영돼요.':'')
+ if(!count)return '현재 12곳 모두 예시입니다. 예시 값은 정렬이나 추천에 사용하지 않아요. 실제 방문 전에는 서울시 지도에서 확인해 주세요.'
+ return '서울시 자료를 받은 '+count+'곳은 상세 화면에 지역명과 관측 시각을 표시해요. 관측 시각과 조회 시각에 차이가 있어요.'+(count<12?' 나머지 장소는 예시로 표시하며, 혼잡도순 정렬 시 실측 장소 뒤에 표시해요. 예시 값은 추천에 사용하지 않아요.':'')
 }
 function crowdGuide(){
  show(`<div class="inside guide"><h2>${ico('Users')}혼잡도 안내</h2><p class="notice">${statusText()}</p><h3>걸을 때 느끼는 혼잡도 4단계</h3>${legend()}${aboutCrowds()}<button data-act="close" class="primary">확인</button></div>`)

@@ -36,13 +36,13 @@ function render(){
  $('#title').innerHTML=tab==='home'?flame+'서울 추천 장소':tab==='map'?ico('Map')+'서울 지도':ico('Bookmark')+'저장함'
  $('#mapBox').hidden=tab!=='map'
  $('#count').textContent=saved.length||''
- $('#source').textContent='혼잡도 안내'
+ $('#source').textContent='실측 '+places.filter(p=>p.live).length+'곳 · 안내'
  all('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab))
  $('#filters').innerHTML=Object.entries(cats).map(([name,key])=>`<button class="${name===filter?'on':''}" aria-pressed="${name===filter}" data-act="category" data-name="${name}">${ico(key)}${name}</button>`).join('')
  const list=(tab==='saved'?saved.map(id=>places[id]):places).filter(p=>filter==='전체'||p.tags.includes(filter))
  switch($('#sort').value){
- case 'quiet':list.sort((a,b)=>a.level-b.level);break
- case 'busy':list.sort((a,b)=>b.level-a.level);break
+ case 'quiet':list.sort((a,b)=>(a.live?a.level:4)-(b.live?b.level:4));break
+ case 'busy':list.sort((a,b)=>(b.live?b.level:-1)-(a.live?a.level:-1));break
  case 'name':list.sort((a,b)=>a.name.localeCompare(b.name,'ko'));break
  }
  const cards=list.map(card)
@@ -101,8 +101,8 @@ function roll(){
  const ranked=options.filter(p=>!seen.includes(p.id)).map(p=>{
  let score= Math.random()*3+(p.who.includes(who)?3:0)+(p.when===when?4:0)
  if(when==='저녁'&&p.tags.includes('야경'))score+=2
- if(mood==='한적한')score+=4*(3-p.level)
- if(mood==='활기찬')score+=4*p.level
+ if(p.live&&mood==='한적한')score+=4*(3-p.level)
+ if(p.live&&mood==='활기찬')score+=4*p.level
  if(mood==='감성적인'&&(p.tags.includes('데이트')||p.tags.includes('카페')))score+=4
  if(transport==='자동차'&&[0,2,8,9,11].includes(p.id))score+=3
  if(transport==='도보'&&p.tags.includes('산책'))score+=2
