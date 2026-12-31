@@ -42,7 +42,9 @@ function ad(position) {
 if(unit) output=output.replace('</head>',block('<script defer src="placement.js"></script>')+'</head>')
 for(const file of ['visit.css','app.js','placement.js','visits.js']){
   const token=createHash('sha256').update(readFileSync('dist/'+file)).digest('hex').slice(0,12)
-  output=output.replace('"'+file+'"','"'+file+'?v='+token+'"')
+  const named=file.replace(/\.(js|css)$/, '.'+token+'.$1')
+  writeFileSync('dist/'+named,readFileSync('dist/'+file))
+  output=output.replace('"'+file+'"','"'+named+'"')
 }
 writeFileSync('dist/index.html',output.replace('<!-- six -->',ad(6)).replace('<!-- twelve -->',ad(12)))
 import {runInNewContext} from 'node:vm'
