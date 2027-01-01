@@ -42,3 +42,8 @@
 .ticket:target,.ticket.featured{outline:2px solid var(--mint);outline-offset:2px}
 #visit-share{display:flex;gap:12px}
 .visit .more{gap:14px}
+.picture .walkArt{display:block;width:100%;height:100%;transition:transform .35s}
+.openCard:hover .walkArt{transform:scale(1.045)}
+button.openCard .tags{line-height:1.45}
+button.openCard .picture{width:100%}
+@media(max-width:600px){.directory .heading #title{font-size:17px}.directory #source{font-size:11px}}

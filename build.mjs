@@ -152,7 +152,7 @@ for(const [slug,[name,desc,body]] of Object.entries(extra)){
 for(const [i,slug] of [...paths,'privacy'].entries()){
   const file='dist/'+(slug||'index')+'.html',url=base+slug
   let raw=readFileSync(file,'utf8').replace('</head>','<script defer src="/stats.js"></script></head>')
-  if(slug!=='privacy')raw=raw.replace('<head>', '<head><script defer src="/city-data.js?v='+cityVersion+'"></script>'+(slug==='seoul'?'<script defer src="/vendor/leaflet.js"></script>':''))
+  if(slug!=='privacy')raw=raw.replace('<head>', '<head><script defer src="/walks.js?v=36"></script><script defer src="/city-data.js?v='+cityVersion+'"></script>'+(slug==='seoul'?'<script defer src="/vendor/leaflet.js"></script>':''))
   if(slug==='seoul')raw=raw.replace('wrap planner','wrap planner cityPage')
     .replace('<h1>서울 121곳 실시간 혼잡도</h1><p>'+extra.seoul[1]+'</p>', '<div class="cityHero"><span>SEOUL　/　121 PLACES</span><h1>서울 실시간 혼잡도</h1><p>'+extra.seoul[1]+'</p></div>')
     .replace('<head>','<head><script>window.cityStops='+JSON.stringify(locations.map(p=>p.steps))+'</script><script defer src="/visits.js?v=48"></script>')

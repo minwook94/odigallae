@@ -17,6 +17,7 @@ function aboutCrowds(){
  <p>${seoulLink} · <a target="_blank" rel="noreferrer" href="https://data.seoul.go.kr/dataList/OA-21778/A/1/datasetView.do">서울시 인구데이터</a></p>`
 }
 function statusText(){
+ if(!guidePage&&tab!=='map'){const list=tab==='saved'?saved.map(getTrip):allTrips;return '서울시 관측 자료가 있는 장소는 '+list.filter(p=>p.live).length+'곳이에요. 예시 또는 자료가 없는 곳은 혼잡도순 정렬에서 뒤로 보내요.'}
  const count=places.filter(p=>p.live).length
  if(!count)return '현재 12곳 모두 예시입니다. 예시 값은 정렬이나 추천에 사용하지 않아요. 실제 방문 전에는 서울시 지도에서 확인해 주세요.'
  return '서울시 자료를 받은 '+count+'곳은 상세 화면에 지역명과 관측 시각을 표시해요. 관측 시각과 조회 시각에 차이가 있어요.'+(count<12?' 나머지 장소는 예시로 표시하며, 혼잡도순 정렬 시 실측 장소 뒤에 표시해요. 예시 값은 추천에 사용하지 않아요.':'')
