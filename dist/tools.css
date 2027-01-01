@@ -40,3 +40,45 @@
 #progress{margin:22px 0 12px}
 @media(max-width:930px){#board{grid-template-columns:repeat(2,minmax(0,1fr))}.criteria{grid-template-columns:repeat(3,minmax(0,1fr))}.criteria input{grid-column:1/-1}.criteria select{padding:12px 6px;font-size:14px}}
 @media(max-width:630px){#board{grid-template-columns:1fr}.explore{display:grid;grid-template-columns:1fr 1fr}.explore a{font-size:14px;padding:12px 4px}.switches{gap:5px}#city .switches button{font-size:13px;padding:9px}}
+.cityPage{margin-top:28px;max-width:1160px}
+.cityHero{padding:36px 38px;background:linear-gradient(95deg,#101831 5%,#101831e8 32%,#11193128 95%),url(/assets/hero.webp) center 55%/cover;border-radius:26px;border:1px solid #36405b}
+.cityHero span{font-size:12px;letter-spacing:.12em;font-weight:750;color:var(--mint)}
+.cityHero h1{margin:10px 0;font-size:clamp(29px,4vw,46px)}
+.cityHero p{margin:0;color:#e0eafa;text-shadow:0 1px 4px #061028}
+#overview{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px}
+#overview button{position:relative;display:flex;justify-content:space-between;background:#171e33;border:1px solid #2f3953;border-radius:16px;color:var(--tone);padding:15px 18px 20px;overflow:hidden}
+#overview button:hover,#overview button[aria-pressed=true]{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,#12182d)}
+#overview strong{font-size:26px;line-height:1.15;color:white;font-variant-numeric:tabular-nums}
+#overview em{position:absolute;bottom:0;left:0;height:4px;background:var(--tone)}
+#overview span:before,#board .topline .flag:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 7px 2px 0}
+#city .criteria>*{background:#151c31;border-color:#333e59}
+#city .criteria input{padding-left:18px}
+#city .switches{align-items:center}
+#city #resetCity{border:0;color:#b2bdd4;background:none;margin-left:auto}
+#board{gap:18px;align-items:stretch}
+#board article{display:flex;flex-direction:column;background:linear-gradient(136deg,color-mix(in srgb,var(--tone) 6%,#141b30),#151a2e 55%);border-color:#303954;padding:21px;transition:border-color .2s}
+#board article:hover{border-color:var(--tone)}
+#board h2{font-size:23px;letter-spacing:-.04em;margin-bottom:0}
+#board article>small{margin-bottom:15px;font-size:13px}
+#board .actions{margin-top:auto;justify-content:flex-start}
+#board .actions a{margin-right:auto;color:#d2dcf2}
+#board details{margin-bottom:13px}
+#board summary{margin:0;color:#c1cde4}
+#board .walk{padding:13px 16px;border:1px solid #394461;border-radius:13px;background:#10162a}
+#board .walk summary{list-style:none;font-weight:650;color:white;font-size:16px}
+#board .walk summary::-webkit-details-marker{display:none}
+.walk summary span{display:flex;align-items:center;gap:7px;color:var(--mint);font-size:13px;margin-bottom:4px}
+.walk summary span:after{content:'+';margin-left:auto;font-size:17px}
+.walk[open] summary span:after{content:'−'}
+.walk svg{width:15px;height:15px}
+.walk ol{padding:0;margin:20px 0 12px 8px;list-style:none;border-left:1px dashed #436b77}
+.walk li{position:relative;padding:0 0 15px 18px;font-size:14px}
+.walk li:last-child{padding-bottom:0}
+.walk li:before{content:'';position:absolute;left:-5px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px #1e3341}
+.walk p{font-size:15px;line-height:1.7}
+.walk .guideMore{margin-top:10px;font-size:14px}
+#board:has(.walk[open]){align-items:start}
+#board article:only-child{grid-column:1/-1;max-width:680px;width:100%;margin:auto}
+#board .future{margin-top:10px}
+@media(max-width:900px){#overview button{flex-direction:column;padding:13px 3px;gap:5px;font-size:14px}#overview{gap:6px}.cityHero{padding:26px}}
+@media(max-width:630px){.cityHero{padding:22px 18px;background-position:65% center}.cityHero p{font-size:14px;max-width:235px}.cityPage{margin-top:14px}#overview span:before{display:none}#overview button{font-size:12px;white-space:nowrap;letter-spacing:-.06em;border-radius:11px}#overview strong{font-size:21px}#city .switches button{padding:8px 7px;font-size:12px}#board{gap:12px}#board article{padding:17px}.explore a:last-child:nth-child(odd){grid-column:1/-1}}

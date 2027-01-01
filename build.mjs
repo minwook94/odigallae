@@ -131,15 +131,15 @@ const citySrc=readFileSync('dist/city-data.js','utf8')
 const cityRows=JSON.parse(citySrc.split('=')[1])
 const cityVersion=createHash('sha256').update(citySrc).digest('hex').slice(0,12)
 if(new Set(cityRows.map(r=>r[0])).size!==121)throw Error('Check Seoul coverage')
-extra.seoul=['서울 121곳 실시간 혼잡도','강남역부터 한강공원까지, 지역과 테마로 찾고 시간대별 혼잡도 전망을 비교하세요.',`
-<section id="city">
+extra.seoul=['서울 121곳 실시간 혼잡도','혼잡도별 장소 수를 눌러 필터링하고, 산책 코스 48개를 둘러보세요.',`
+<div id="overview" aria-label="전체 혼잡도별 필터"></div><section id="city">
 <div class="criteria">
 <input id="cityQuery" type="search" maxlength="50" placeholder="강남역, 한강, 성수…" aria-label="서울 장소 검색">
 <select id="district" aria-label="지역"><option value="">모든 지역</option></select>
 <select id="topic" aria-label="테마"><option value="">모든 테마</option></select>
 <select id="order" aria-label="정렬"><option value="quiet">여유로운 순</option><option value="busy">붐비는 순</option><option value="name">가나다순</option></select>
 </div>
-<div class="switches"><button id="onlyCalm" aria-pressed="false">여유만</button><button id="onlySaved" aria-pressed="false">저장한 곳</button><button id="toggleCityMap" aria-expanded="false">지도 보기</button><button id="resetCity">초기화</button></div>
+<div class="switches"><button id="courses" aria-pressed="false">추천 코스 48</button><button id="onlySaved" aria-pressed="false">저장한 곳</button><button id="toggleCityMap" aria-expanded="false">지도 보기</button><button id="resetCity">초기화</button></div>
 <div id="cityMapWrap" hidden><div id="cityMap"></div><p>핀은 권역의 대략적인 위치예요. 정확한 길찾기는 카카오맵을 이용하세요.</p></div>
 <p id="progress" role="status">서울시 121곳 · 혼잡도를 불러오는 중…</p>
 <div id="board">${cityRows.map(([id,name,gu])=>'<a href="/seoul#poi'+id+'">'+esc(name)+' · '+gu+'</a>').join('')}</div>
@@ -154,7 +154,9 @@ for(const [i,slug] of [...paths,'privacy'].entries()){
   let raw=readFileSync(file,'utf8').replace('</head>','<script defer src="/stats.js"></script></head>')
   if(slug!=='privacy')raw=raw.replace('<head>', '<head><script defer src="/city-data.js?v='+cityVersion+'"></script>'+(slug==='seoul'?'<script defer src="/vendor/leaflet.js"></script>':''))
   if(slug==='seoul')raw=raw.replace('wrap planner','wrap planner cityPage')
-  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css?v=city3"></head>').replace(slug?'</main>':'<section class="wrap directory">',m=>'<div class="wrap explore"><a href="/seoul">서울 121곳 혼잡도</a><a href="/meet">중간지점 찾기</a><a href="/regions">전국 나들이</a><a href="/events">주말 행사 보기</a></div>'+m)
+    .replace('<h1>서울 121곳 실시간 혼잡도</h1><p>'+extra.seoul[1]+'</p>', '<div class="cityHero"><span>SEOUL　/　121 PLACES</span><h1>서울 실시간 혼잡도</h1><p>'+extra.seoul[1]+'</p></div>')
+    .replace('<head>','<head><script>window.cityStops='+JSON.stringify(locations.map(p=>p.steps))+'</script><script defer src="/visits.js?v=48"></script>')
+  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css?v=city48"></head>').replace(slug?'</main>':'<section class="wrap directory">',m=>'<div class="wrap explore"><a href="/seoul">서울 121곳 혼잡도</a><a href="/seoul#courses">추천 코스 48</a><a href="/meet">중간지점 찾기</a><a href="/regions">전국 나들이</a><a href="/events">주말 행사 보기</a></div>'+m)
   if(slug!=='privacy')raw=raw.replace('</head>','<script defer src="/'+shareFile+'" data-key="'+(key||'')+'"></script></head>').replace('src="/events.js"','src="/'+eventFile+'"')
   const p=slug==='privacy'?null:locations[i-2], plan=p&&plans[p.id]
   let title,description
