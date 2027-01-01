@@ -40,7 +40,7 @@ function ad(position) {
     <div>광고</div><ins class="adsbygoogle" data-ad-client="${publisher}" data-ad-slot="${unit}" data-ad-format="horizontal" data-full-width-responsive="true"></ins></aside>`)
 }
 if(unit) output=output.replace('</head>',block('<script defer src="placement.js"></script>')+'</head>')
-for(const file of ['visit.css','app.js','placement.js','visits.js']){
+for(const file of ['visit.css','guide.js','app.js','placement.js','visits.js']){
   const token=createHash('sha256').update(readFileSync('dist/'+file)).digest('hex').slice(0,12)
   const named=file.replace(/\.(js|css)$/, '.'+token+'.$1')
   writeFileSync('dist/'+named,readFileSync('dist/'+file))

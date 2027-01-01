@@ -17,7 +17,7 @@ function aboutCrowds(){
  <p>${seoulLink} · <a target="_blank" rel="noreferrer" href="https://data.seoul.go.kr/dataList/OA-21778/A/1/datasetView.do">서울시 인구데이터</a></p>`
 }
 function statusText(){
- if(!guidePage&&tab!=='map'){const list=tab==='saved'?saved.map(getTrip):allTrips;return '서울시 관측 자료가 있는 장소는 '+list.filter(p=>p.live).length+'곳이에요. 예시 또는 자료가 없는 곳은 혼잡도순 정렬에서 뒤로 보내요.'}
+ if(!guidePage){const list=tab==='saved'?saved.map(getTrip):allTrips;return '서울시 관측 자료가 있는 장소는 '+list.filter(p=>p.live).length+'곳이에요. 예시 또는 자료가 없는 곳은 혼잡도순 정렬에서 뒤로 보내요.'}
  const count=places.filter(p=>p.live).length
  if(!count)return '현재 12곳 모두 예시입니다. 예시 값은 정렬이나 추천에 사용하지 않아요. 실제 방문 전에는 서울시 지도에서 확인해 주세요.'
  return '서울시 자료를 받은 '+count+'곳은 상세 화면에 지역명과 관측 시각을 표시해요. 관측 시각과 조회 시각에 차이가 있어요.'+(count<12?' 나머지 장소는 예시로 표시하며, 혼잡도순 정렬 시 실측 장소 뒤에 표시해요. 예시 값은 추천에 사용하지 않아요.':'')
@@ -36,7 +36,9 @@ function photoSources(){
  return `<div class="credit"><img src="assets/${i===12?'hero':i}.webp" alt=""><div><b>${i===12?'메인 · 서울 야경':places[i].name}</b>
  <small><a href="${s.url}" target="_blank" rel="noreferrer" title="${s.title}">${s.author}</a> · <a href="${s.terms}" target="_blank" rel="noreferrer">${s.license}</a></small>
  <small>${s.title}</small>${i===7?'<small>2018년 5월 · <a href="https://knto.or.kr/" target="_blank" rel="noreferrer">한국관광공사</a> 제공 · 공공누리 제1유형</small>':''}</div></div>`
- }).join('')}</div>`)
+ }).join('')}
+ <h3>산책 코스 사진 · Wikimedia Commons</h3>
+ ${walkCredits.map((s,i)=>`<div class="credit"><img loading="lazy" src="${newTrips[i].src}" alt=""><div><b>${newTrips[i].name} · ${s.caption}</b><small><a href="${s.url}" target="_blank" rel="noreferrer">${s.author}</a> · <a href="${s.terms}" target="_blank" rel="noreferrer">${s.license}</a></small></div></div>`).join('')}</div>`)
 }
 function info(){
  show(`<div class="inside guide"><h2>데이터 출처 및 안내</h2><h3>장소별 혼잡도</h3><p>${statusText()}</p><button class="textlink" data-act="crowd">혼잡도 단계와 산정 기준</button>
@@ -45,3 +47,257 @@ function info(){
  <h3>추천 코스와 저장함</h3><p>추천순은 에디터 선정 순서예요. 코스는 선택한 조건과 장소의 특징을 점수로 비교해 추천해요. 예산은 참고용입니다. 방문 전 운영 시간과 비용을 확인하세요.</p><p>저장한 장소는 이 브라우저에만 보관됩니다.</p>
  <button class="textlink" data-act="credits">사진 출처와 이용 조건</button></div>`)
 }
+const walkCredits=[
+ {
+  "caption": "별마당도서관",
+  "url": "https://commons.wikimedia.org/wiki/File%3AStarfield_Library.jpg",
+  "author": "Republic of Korea / KOREA.NET · Lee Jeong Woo",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "흥인지문",
+  "url": "https://commons.wikimedia.org/wiki/File%3AHeunginjimun%2C_Seoul.jpg",
+  "author": "Tristan Surtel",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "명동대성당",
+  "url": "https://commons.wikimedia.org/wiki/File%3AMyeongdong_Cathedral_front.jpg",
+  "author": "Tristan Surtel",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "리움미술관",
+  "url": "https://commons.wikimedia.org/wiki/File%3AMuseums_of_Seoul_-_SeoulMuseums2380.jpg",
+  "author": "lumoplank",
+  "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "license": "CC0 1.0"
+ },
+ {
+  "caption": "청계천",
+  "url": "https://commons.wikimedia.org/wiki/File%3ASeoul_cheonggyecheon.jpg",
+  "author": "Flickr user riNux",
+  "terms": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "license": "CC BY-SA 2.0"
+ },
+ {
+  "caption": "경회루",
+  "url": "https://commons.wikimedia.org/wiki/File%3AGyeonghoeru%2C_Gyeongbokgung.jpg",
+  "author": "Tristan Surtel",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "보신각",
+  "url": "https://commons.wikimedia.org/wiki/File%3ABosingak%2C_Seoul.jpg",
+  "author": "Tristan Surtel",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "돈화문",
+  "url": "https://commons.wikimedia.org/wiki/File%3ADonhwamun_Gate_Changdeokgung_1.jpg",
+  "author": "kallerna",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "일감호",
+  "url": "https://commons.wikimedia.org/wiki/File%3AIlgam_Lake_in_the_fall.jpg",
+  "author": "Konkukeditor",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "서울고속버스터미널",
+  "url": "https://commons.wikimedia.org/wiki/File%3AExpress_Bus_Terminal_Seoul.jpg",
+  "author": "kallerna",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "낙산성곽",
+  "url": "https://commons.wikimedia.org/wiki/File%3ASeoul_Fortress_Wall%2C_Naksan.jpg",
+  "author": "Rtflakfizer",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "전쟁기념관",
+  "url": "https://commons.wikimedia.org/wiki/File%3AKorean_War_Memorial_Outdoor_Exhibit.jpg",
+  "author": "Gary Todd",
+  "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "license": "CC0 1.0"
+ },
+ {
+  "caption": "서울식물원",
+  "url": "https://commons.wikimedia.org/wiki/File%3A20261023_Seoul_Botanic_Park_1.jpg",
+  "author": "슐라",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "서울로7017",
+  "url": "https://commons.wikimedia.org/wiki/File%3ASeoullo_7017_01.jpg",
+  "author": "분당선M",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "caption": "신촌",
+  "url": "https://commons.wikimedia.org/wiki/File%3ASeoul-Sinchon-01.jpg",
+  "author": "by thelearnr",
+  "terms": "https://creativecommons.org/licenses/by/2.0/",
+  "license": "CC BY 2.0"
+ },
+ {
+  "caption": "용산역광장",
+  "url": "https://commons.wikimedia.org/wiki/File%3AYongsan_Station_Plaza.jpg",
+  "author": "Danleo~commonswiki (추정)",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "caption": "마로니에공원",
+  "url": "https://commons.wikimedia.org/wiki/File%3AMarronnier_Park_01.jpg",
+  "author": "Seefooddiet",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "가로수길",
+  "url": "https://commons.wikimedia.org/wiki/File%3AGarosu-gil.jpg",
+  "author": "sellyourseoul",
+  "terms": "https://creativecommons.org/licenses/by/2.0/",
+  "license": "CC BY 2.0"
+ },
+ {
+  "caption": "광장시장",
+  "url": "https://commons.wikimedia.org/wiki/File%3AGwangjang_Market.JPG",
+  "author": "ChongDae",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "caption": "덕수궁돌담길",
+  "url": "https://commons.wikimedia.org/wiki/File%3ARoad_of_Deoksugung.jpg",
+  "author": "Byung do jung",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "caption": "통인시장",
+  "url": "https://commons.wikimedia.org/wiki/File%3ATongin_Market_2018-06-17-18-28-59.jpg",
+  "author": "ChoiSojeong",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "여의도공원",
+  "url": "https://commons.wikimedia.org/wiki/File%3AYeouido_Park_230722.jpg",
+  "author": "Wikiwater2020",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "caption": "신용산역",
+  "url": "https://commons.wikimedia.org/wiki/File%3ASinyongsan_Station_20230408_006.jpg",
+  "author": "Mobius6",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "쌈지길",
+  "url": "https://commons.wikimedia.org/wiki/File%3ASsamzigil_in_Insadong.jpg",
+  "author": "Christian Bolz (크리스티안 볼츠)",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "광화문광장",
+  "url": "https://commons.wikimedia.org/wiki/File%3AGwanghwamun_Square.jpg",
+  "author": "螺钉",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "caption": "국립중앙박물관",
+  "url": "https://commons.wikimedia.org/wiki/File%3ABuilding_by_the_Lake_outside_the_National_Museum_of_Korea_in_Seoul.jpg",
+  "author": "Ethan Doyle White",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "뚝섬한강공원",
+  "url": "https://commons.wikimedia.org/wiki/File%3ATtukseom_Hangang_Park_20260416_1.jpg",
+  "author": "Motoko C. K.",
+  "terms": "https://creativecommons.org/licenses/by/4.0/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "caption": "망원한강공원",
+  "url": "https://commons.wikimedia.org/wiki/File%3AMangwon_Hangang_Park.png",
+  "author": "Brit in Seoul",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "북서울꿈의숲",
+  "url": "https://commons.wikimedia.org/wiki/File%3ADreamforest_%28%EB%B6%81%EC%84%9C%EC%9A%B8_%EA%BF%88%EC%9D%98_%EC%88%B2%29_-_panoramio.jpg",
+  "author": "골뱅이",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "caption": "어린이대공원",
+  "url": "https://commons.wikimedia.org/wiki/File%3ASeoulChildrensGrandPark-zoo-elephant.jpg",
+  "author": "Kang Byeong Kee",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "caption": "하늘공원",
+  "url": "https://commons.wikimedia.org/wiki/File%3AHaneul_Park_Seoul_01.jpg",
+  "author": "U2em",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "caption": "남대문시장",
+  "url": "https://commons.wikimedia.org/wiki/File%3ANamdaemun_market_in_Seoul_I.jpg",
+  "author": "Smiley.toerist",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "석촌호수",
+  "url": "https://commons.wikimedia.org/wiki/File%3ASeokchon_Lake.jpg",
+  "author": "Christophe95",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "보라매공원",
+  "url": "https://commons.wikimedia.org/wiki/File%3A20241115_%EB%B3%B4%EB%9D%BC%EB%A7%A4%EA%B3%B5%EC%9B%90.jpg",
+  "author": "Striker9498",
+  "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "license": "CC0 1.0"
+ },
+ {
+  "caption": "독립문",
+  "url": "https://commons.wikimedia.org/wiki/File%3AThe_Dongnimmun_Gate.jpg",
+  "author": "Ethan Doyle White",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "caption": "올림픽공원",
+  "url": "https://commons.wikimedia.org/wiki/File%3AAutumn_in_Olympic_Park%2C_Seoul.jpg",
+  "author": "Firadrn",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license": "CC BY-SA 4.0"
+ }
+]

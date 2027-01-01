@@ -12,33 +12,15 @@ const newTrips=walkData.map(([poi,[minutes,title,steps,tip]],i)=>{
  if([1,3,17,40,59,60,67,78,94,115].includes(poi))tags.push('쇼핑')
  if([4,15,40,46,59,64,76,78,121].includes(poi))tags.push('카페')
  if([2,6,24,33,54,88,93,94].includes(poi))tags.push('야경')
- return {id:1000+poi,poi,name,gu,lat,lng,cat,tags,minutes,title,steps,tip,station:steps[0],live:false}
+ return {id:1000+poi,poi,caption:walkCredits[i].caption,name,gu,lat,lng,cat,tags,minutes,title,steps,tip,station:steps[0],src:"/assets/walk-"+poi+".webp",live:false}
 })
 const allTrips=places.flatMap((p,i)=>[p,...newTrips.slice(i*3,i*3+3)])
 const getTrip=id=>places[id]||newTrips.find(t=>t.id===id)
-function art(p){
- const palettes=[['#303566','#ed8474','#ffdf94','#593b61','#251f42'],['#267ea8','#b2ebd7','#ffefa6','#28787a','#123d50'],['#42429c','#e5a7ce','#ffedbe','#605a9c','#242950'],['#197e84','#fed996','#fff4b4','#418574','#133e44']]
- const [sky,land,sun,mid,ink]=palettes[p.poi%4],n=p.poi
- const tree=x=>`<path fill="${ink}" d="M${x} 142l-13 31h8l-12 23h34l-12-23h8Z"/>`
- const towers=Array.from({length:18},(_,j)=>{
- const h=15+((j*37+n*13)%57)
- return `<path d="M${j*19} 170v-${h}h17v${h}" fill="${mid}"/><path stroke="${sun}" stroke-width="3" stroke-dasharray="3 5" opacity=".65" d="M${j*19+6} ${175-h}v${h-8}"/>`
- }).join('')
- const nature=p.cat==='공원·자연',old=p.cat==='고궁·역사'||[1,2,24,67,78,115,124].includes(n)
- return `<svg class="walkArt" aria-hidden="true" viewBox="0 0 320 205" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky${n}" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${land}"/></linearGradient></defs>
- <path fill="url(#sky${n})" d="M0 0h320v205H0z"/><circle fill="${sun}" cx="${70+n*17%180}" cy="85" r="29"/>
- <path fill="none" stroke="white" opacity=".6" stroke-linecap="round" stroke-width="4" d="M30 86h49m-33-6h21m141-21h35m-15 6h36"/>
- <path fill="${mid}" opacity=".53" d="M0 130L60 92L118 133L200 100L240 121L298 89L320 103V205H0Z"/>
- ${nature?'<path fill="'+mid+'" d="M0 106Q90 170 165 140T320 117V205H0Z"/>':towers}
- <path fill="${ink}" d="M0 161Q70 143 160 161T320 150V205H0Z"/>
- ${old?`<g fill="${ink}"><path d="M103 173V122H214V173H192V139H170V173H148V139H125V173Z"/><path d="M83 110Q130 125 160 90Q192 125 235 110L213 130H105Z"/><path d="M109 89Q144 98 160 71Q176 98 210 89L190 104H129Z"/></g>`:nature?[5,26,60,269,290,319].map(tree).join(''):`<path fill="${ink}" d="M163 174L170 89H164V80H170V67H172V45H174V67H176V80H182V89H176L184 174Z"/>`}
- <path fill="${land}" opacity=".6" d="M96 205L168 170L163 181L216 205Z"/></svg>`
-}
 function walkCard(p){
- return `<article class="card"><button class="openCard" data-act="walk" data-id="${p.id}"><span class="picture">${art(p)}${p.live?badge(p):'<span class="badge">산책 코스</span>'}</span><span class="cardTitle">${p.name}</span>${loc(p)}<span class="tags">${p.title}</span><span class="duration">추천 ${p.minutes}분 · 코스 보기 →</span></button>${savedButton(p)}</article>`
+ return `<article class="card"><button class="openCard" data-act="walk" data-id="${p.id}"><span class="picture"><img src="${p.src}" loading="lazy" decoding="async" alt="${p.caption}">${p.live?badge(p):'<span class="badge">산책 코스</span>'}</span><span class="cardTitle">${p.name}</span>${loc(p)}<span class="tags">${p.title}</span><span class="duration">추천 ${p.minutes}분 · 코스 보기 →</span></button>${savedButton(p)}</article>`
 }
 function walkDetail(p){
- show(`<div class="inside"><h2>${p.name}</h2><small>${p.gu} · 약 ${p.minutes}분 · ${p.live?levels[p.level]+' ('+p.time+' 기준)':'혼잡도 확인 중 또는 자료 없음'}</small><h3>${p.title}</h3>${steps(p)}<p>${p.tip}</p><small>대기 시간을 제외한 추천 일정이에요. 방문 전 운영 여부를 확인하세요.</small><div class="buttons"><a class="secondary" href="/seoul#poi${p.poi}">혼잡도 상세</a><button class="primary" data-act="walkShare" data-id="${p.id}">코스 공유</button></div></div>`)
+ show(`<div class="cover"><img src="${p.src}" alt="${p.caption}"></div><div class="inside"><h2>${p.name}</h2><small>${p.gu} · 약 ${p.minutes}분 · ${p.live?levels[p.level]+' ('+p.time+' 기준)':'혼잡도 확인 중 또는 자료 없음'}</small><h3>${p.title}</h3>${steps(p)}<p>${p.tip}</p><small>대기 시간을 제외한 추천 일정이에요. 방문 전 운영 여부를 확인하세요.</small><div class="buttons"><a class="secondary" href="/seoul#poi${p.poi}">혼잡도 상세</a><button class="primary" data-act="walkShare" data-id="${p.id}">코스 공유</button></div></div>`)
 }
 async function moreLive(){
  if(guidePage||document.hidden)return
@@ -93,25 +75,78 @@ function render(){
  $('#title').innerHTML=tab==='home'?flame+'서울 추천 코스 48':tab==='map'?ico('Map')+'서울 지도':ico('Bookmark')+'저장함'
  $('#mapBox').hidden=tab!=='map'
  $('#count').textContent=saved.length||''
- $('#source').textContent='실측 '+(tab==='saved'?saved.map(getTrip):tab==='map'?places:allTrips).filter(p=>p.live).length+'곳 · 안내'
+ $('#source').textContent='실측 '+(tab==='saved'?saved.map(getTrip):allTrips).filter(p=>p.live).length+'곳 · 안내'
  all('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab))
  $('#filters').innerHTML=Object.entries(cats).map(([name,key])=>`<button class="${name===filter?'on':''}" aria-pressed="${name===filter}" data-act="category" data-name="${name}">${ico(key)}${name}</button>`).join('')
- const list=(tab==='saved'?saved.map(getTrip):tab==='home'?allTrips:places).filter(p=>filter==='전체'||p.tags.includes(filter))
+ const list=(tab==='saved'?saved.map(getTrip):allTrips).filter(p=>filter==='전체'||p.tags.includes(filter)).filter(p=>tab!=='map'||[p.name,p.gu,...p.steps,p.station].join('').replace(/\s/g,'').toLowerCase().includes($('#mapQuery').value.replace(/\s/g,'').toLowerCase()))
  switch($('#sort').value){
  case 'quiet':list.sort((a,b)=>(a.live?a.level:4)-(b.live?b.level:4));break
  case 'busy':list.sort((a,b)=>(b.live?b.level:-1)-(a.live?a.level:-1));break
  case 'name':list.sort((a,b)=>a.name.localeCompare(b.name,'ko'));break
  }
- const cards=list.map((p,i)=>p.poi?walkCard(p):card(p,i))
+ $('.directory').classList.toggle('mapMode',tab==='map')
+ const cards=tab==='map'?[]:list.map((p,i)=>p.poi?walkCard(p):card(p,i))
  $('#next-list').innerHTML=cards.slice(6).join('')
  $('#list').innerHTML=cards.slice(0,6).join('')||`<div class="empty">${ico('Bookmark')}<h3>${saved.length?'이 분류에 저장한 곳이 없어요':'아직 저장한 장소가 없어요'}</h3><p>마음에 드는 장소의 북마크를 눌러 보세요.</p><a class="primary" href="#">장소 둘러보기</a></div>`
  window.dispatchEvent(new Event('directory-render'))
  if(tab==='map'){
  $('#legend-items').innerHTML=levels.map((n,i)=>'<span class="l'+i+'"><b class="dot"></b>'+n+'</span>').join('')
- drawMap(list)
+ mapPanel(list);drawMap(list)
  }
 }
-function leafletMap(list){
+let mapSignature='',activePlace=null
+function pinGroups(list,point){
+ const groups=[]
+ list.forEach((p,i)=>{
+ const {x,y}=point(p)
+ const hit=groups.find(g=>Math.abs(g.x-x)<40&&Math.abs(g.y-y)<40)
+ if(hit)hit.items.push(p)
+ else groups.push({x,y,items:[p],i})
+ })
+ return groups
+}
+function pinButton({items,i},zoom){
+ const p=items[0],multi=items.length>1,b=document.createElement('button')
+ b.className='coursePin '+(multi?'cluster':p.live?'l'+p.level:'unknown')
+ b.textContent=multi?items.length+'곳':i+1
+ b.title=multi?items.length+'개 코스 확대':p.name
+ b.setAttribute('aria-label',b.title)
+ b.onclick=e=>{e.stopPropagation();if(multi)zoom(items);else selectPlace(p)}
+ return b
+}
+function selectPlace(p){
+ activePlace=p
+ const box=$('#mapPreview')
+ box.hidden=false
+ box.innerHTML=`<img src="${p.src}" alt=""><div><small>${p.gu} · ${p.minutes||visits[p.id][1]}분 · ${p.live?levels[p.level]:'관측 대기'}</small><strong>${p.name}</strong><button data-act="${p.poi?'walk':'detail'}" data-id="${p.id}">코스 자세히 보기 →</button></div><button aria-label="미리보기 닫기" class="hidePreview">${ico('X')}</button>`
+ box.querySelector('.hidePreview').onclick=()=>{activePlace=null;box.hidden=true}
+}
+function mapPanel(list){
+ const panel=$('#mapResults')
+ panel.innerHTML=list.map((p,i)=>`<button class="mapRow" data-locate="${p.id}"><img src="${p.src}" loading="lazy" alt=""><span><strong>${i+1}. ${p.name}</strong><small>${p.gu} · ${p.minutes||visits[p.id][1]}분</small></span><em class="${p.live?'l'+p.level:'unknown'}">${p.live?levels[p.level]:'대기'}</em></button>`).join('')||'<p>조건에 맞는 코스가 없어요.</p>'
+ $('#mapTotal').textContent=list.length+'곳'
+ panel.onclick=e=>{
+ const row=e.target.closest('[data-locate]');if(!row)return
+ const p=getTrip(+row.dataset.locate)
+ selectPlace(p)
+ if(kakaoMap&&!$('#kakao-canvas').hidden){kakaoMap.setLevel(3);kakaoMap.setCenter(new kakao.maps.LatLng(p.lat,p.lng))}
+ else if(map)map.setView([p.lat,p.lng],16,{animate:false})
+ }
+ if(activePlace&&list.includes(activePlace))selectPlace(activePlace)
+ else {activePlace=null;$('#mapPreview').hidden=true}
+}
+function leafletPins(){
+ marks.clearLayers()
+ const groups=pinGroups(mapList,p=>map.latLngToContainerPoint([p.lat,p.lng]))
+ groups.forEach(g=>{
+ const p=g.items[0],btn=pinButton(g,items=>map.fitBounds(items.map(t=>[t.lat,t.lng]),{padding:[48,48],maxZoom:18,animate:false}))
+ L.marker([p.lat,p.lng],{keyboard:false,icon:L.divIcon({className:'courseAnchor',html:btn,iconSize:[34,34]})}).addTo(marks)
+ })
+}
+
+const pinHelp='숫자가 있는 남색 원은 묶인 코스 수예요. 색상 핀은 목록 번호예요. 위치는 권역 기준입니다.'
+$('#mapQuery').oninput=()=>render()
+function leafletMap(list,refit){
  const mobile=innerWidth<970
  if(!map){
  map=L.map('map',{scrollWheelZoom:false,minZoom:10,maxZoom:18,attributionControl:true}).setView([37.55,127],12)
@@ -122,16 +157,11 @@ function leafletMap(list){
  tiles.on('tileerror',()=>{$('#mapNote').textContent='배경 지도를 불러오지 못해 장소 위치만 표시해요. 핀을 누르면 자세히 볼 수 있어요.'})
  tiles.once('tileload',()=>water.remove());tiles.addTo(map);marks=L.layerGroup().addTo(map)
  }
- map.invalidateSize();marks.clearLayers()
- const bounds=[]
- list.forEach((p,i)=>{
-  const ll=[p.lat,p.lng];bounds.push(ll)
-  const label=mobile?i+1:p.name
-  const side=sideFor(p)
-  L.marker(ll,{title:p.name,alt:p.name,icon:L.divIcon({className:'marker '+side+' l'+p.level,html:`<span>${label}</span>`,iconSize:[28,32]})}).on('click',()=>detail(p)).addTo(marks)
- })
- map.fitBounds(bounds,{padding:[mobile?36:145,65],maxZoom:14,animate:false})
- $('#mapNote').textContent=mobile?'숫자는 아래 장소 순서예요. 핀을 눌러 자세히 보세요.':'핀을 선택하면 장소 정보와 추천 코스를 볼 수 있어요.'
+ map.on('zoomend',leafletPins)
+ map.invalidateSize()
+ if(refit&&list.length)map.fitBounds(list.map(p=>[p.lat,p.lng]),{padding:[38,48],maxZoom:15,animate:false})
+ leafletPins()
+ $('#mapNote').textContent=pinHelp
 }
 function show(html){
  document.body.append(toast);toast.className=''
@@ -225,7 +255,7 @@ document.addEventListener('click',e=>{
  case 'settings':mapSettings();break
  case 'connect':changeKey(false);break
  case 'resetKey':changeKey(true);break
- case 'resetMap':drawMap(mapList);break
+ case 'resetMap':activePlace=null;filter='전체';$('#mapQuery').value='';mapSignature='';render();break
  case 'pick':picker();break
  case 'duration':duration=id;seen=[];for(const x of b.parentNode.children){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))}break
  case 'choose':settings[+b.dataset.group]=id;seen=[];[...b.parentElement.children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});break
@@ -235,7 +265,7 @@ document.addEventListener('click',e=>{
  }
 })
 function route(){
- modal.close();tab=['#map','#saved'].includes(location.hash)?location.hash.slice(1):'home'
+ mapSignature='';activePlace=null;modal.close();tab=['#map','#saved'].includes(location.hash)?location.hash.slice(1):'home'
  filter='전체';$('#filters').scrollLeft=0;$('#sort').value='rec';render();window.scrollTo(0,0)
  if(!guidePage && ["#pick","#search"].includes(location.hash)){const action=location.hash;history.replaceState(null,"",location.pathname);action==="#pick"?picker():search()}
 }

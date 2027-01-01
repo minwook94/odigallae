@@ -31,31 +31,38 @@ function loadSDK(key){
  })
  return kakaoLoader
 }
-function kakaoLayer(K,list){
- const mobile=innerWidth<970
+function kakaoLayer(K,list,refit){
+ function paint(){
+ kakaoPins.forEach(pin=>pin.setMap(null))
+ const projection=kakaoMap.getProjection()
+ const pos=p=>new K.LatLng(p.lat,p.lng)
+ kakaoPins=pinGroups(mapList,p=>projection.containerPointFromCoords(pos(p))).map(g=>{
+ const node=pinButton(g,items=>{
+ const bounds=new K.LatLngBounds()
+ items.forEach(p=>bounds.extend(pos(p)))
+ kakaoMap.setBounds(bounds,50,50,50,50)
+ })
+ return new K.CustomOverlay({position:pos(g.items[0]),content:node,clickable:true,xAnchor:.5,yAnchor:.5,map:kakaoMap})
+ })
+ }
  if(!kakaoMap){
  kakaoMap=new K.Map($('#kakao-canvas'),{center:new K.LatLng(37.55,127),level:8,scrollwheel:false})
  kakaoMap.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT)
+ K.event.addListener(kakaoMap,'idle',paint)
  }
  kakaoMap.relayout()
- kakaoPins.forEach(pin=>pin.setMap(null))
+ if(refit&&list.length){
  const bounds=new K.LatLngBounds()
- kakaoPins=list.map((p,i)=>{
- const position=new K.LatLng(p.lat,p.lng)
- bounds.extend(position)
- const node=document.createElement('button')
- node.className='marker kakao-pin '+sideFor(p)+' l'+p.level
- node.setAttribute('aria-label',p.name+' · '+levels[p.level])
- node.innerHTML='<span>'+(mobile?i+1:p.name)+'</span>'
- node.onclick=()=>detail(p)
- return new K.CustomOverlay({position,content:node,clickable:true,xAnchor:.5,yAnchor:.5,map:kakaoMap})
- })
+ list.forEach(p=>bounds.extend(new K.LatLng(p.lat,p.lng)))
  if(list.length===1){kakaoMap.setLevel(4);kakaoMap.setCenter(new K.LatLng(list[0].lat,list[0].lng))}
- else kakaoMap.setBounds(bounds,60,mobile?40:145,60,mobile?40:145)
- $('#mapNote').textContent=mobile?'숫자는 아래 장소 순서예요. 핀을 눌러 자세히 보세요.':'핀을 선택하면 장소 정보와 추천 코스를 볼 수 있어요.'
+ else kakaoMap.setBounds(bounds,48,48,48,48)
+ }
+ paint()
 }
-function sideFor(p){return ['up','right','left','up','down','down','left','up','down','right','down','up'][p.id]}
-async function drawMap(list){
+async function drawMap(list,force=false){
+ const signature=list.map(p=>p.id).join(',')
+ const refit=force||signature!==mapSignature
+ mapSignature=signature
  const seq=++mapSequence,key=localKey()||siteKakaoKey
  mapList=list
  if(key&&!mapFailure){
@@ -64,14 +71,14 @@ async function drawMap(list){
  const K=await loadSDK(key)
  if(seq!==mapSequence||tab!=='map')return
  $('#map').hidden=true;$('#kakao-canvas').hidden=false
- kakaoLayer(K,list);return
+ kakaoLayer(K,list,refit);$('#mapNote').textContent=pinHelp;return
  }catch{
  if(seq!==mapSequence||tab!=='map')return
  mapFailure=true
  }
  }
  $('#kakao-canvas').hidden=true;$('#map').hidden=false
- leafletMap(list)
+ leafletMap(list,refit||mapFailure)
  if(mapFailure)$('#mapNote').innerHTML='카카오맵 연결에 실패해 기본 지도를 표시해요. <button class="textlink" data-act="settings">키와 도메인 확인</button>'
 }
 let adjustTimer
