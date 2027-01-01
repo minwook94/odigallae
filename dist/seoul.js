@@ -107,7 +107,7 @@ function render(refit=true){
  p.lvl=r&&now-r.stamp<4500000&&words[r.level]?r.level:4
  }
  overview()
- const rows=places.filter(p=>(selectedLevel<0||p.lvl===selectedLevel)&&(!pressed('courses')||walks.has(p.id))&&(!focused||focused===p.id)&&p.search.includes(q)&&(!topic.value||topic.value===p.cat)&&(!district.value||district.value===p.gu)&&(!pressed('onlySaved')||saved.has(p.id))&&(!pressed('onlyCalm')||p.lvl===0))
+ const rows=places.filter(p=>(selectedLevel<0||p.lvl===selectedLevel)&&(!pressed('courses')||walks.has(p.id))&&(!focused||focused===p.id)&&p.search.includes(q)&&(!topic.value||topic.value===p.cat)&&(!district.value||district.value===p.gu)&&(!pressed('onlySaved')||saved.has(p.id)))
  const score=p=>order.value==='name'?0:p.lvl===4?5:order.value==='busy'?3-p.lvl:p.lvl
  rows.sort((a,b)=>score(a)-score(b)||(order.value==='name'?0:Number(walks.has(b.id))-Number(walks.has(a.id)))||a.name.localeCompare(b.name,'ko'))
  by('progress').textContent='결과 '+rows.length+'곳 · 전체 '+places.length+'곳 중 실측 '+places.filter(p=>p.lvl<4).length+'곳'+(busy?' · 업데이트 중':failed?' · 일부 자료 수신 실패':'')
