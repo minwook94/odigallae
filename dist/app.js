@@ -18,27 +18,47 @@ function walkDetail(p){
  recordCourse(p.id,"open")
  show(`<div class="cover"><img src="${p.src}" alt="${p.caption}">${savedButton(p,'round')}</div><div class="inside"><h2>${p.name}</h2><small>${p.gu} · 약 ${p.minutes}분 · ${p.live?levels[p.level]+' ('+p.time+' 기준)':'혼잡도 확인 중 또는 자료 없음'}</small><h3>${p.title}</h3>${steps(p)}<p>${p.tip}</p><a class="textlink" href="/walk-${p.poi}">코스 상세 페이지 →</a><details data-trend="${p.poi}" data-stamp="${p.stamp||0}" data-level="${p.level}"><summary>지난 12시간 혼잡도</summary><div></div></details><small>대기 시간을 제외한 추천 일정이에요. 방문 전 운영 여부를 확인하세요.</small><div class="buttons"><a class="secondary" href="/seoul#poi${p.poi}">혼잡도 상세</a><button class="primary" data-act="walkShare" data-id="${p.id}">코스 공유</button></div></div>`)
 }
-async function moreLive(){
- if(guidePage||document.hidden)return
- const batches=[...new Set(newTrips.map(p=>(p.poi-1)>>4))]
- await Promise.all([1,2].map(async()=>{
- while(batches.length){
- const batch=batches.shift()
- try{
- const r=await fetch('/api/crowds?batch='+batch+'&v=3',{signal:AbortSignal.timeout(24000)})
- if(!r.ok)continue
- const data=await r.json()
- for(const p of newTrips){
- const row=data[p.poi]
- if(row&&levels[row.level]&&Date.now()-row.stamp<4500000)Object.assign(p,{live:true,time:row.time,level:row.level,stamp:row.stamp})
+const mainPois=[105,68,101,66,91,7,9,73,95,83,116,120]
+let collecting=false
+function expireCrowds(){
+ let changed=false
+ for(const p of allTrips)if(p.live&&!(p.stamp<=Date.now()&&Date.now()-p.stamp<4500000)){
+   Object.assign(p,{live:false,forecast:null,stamp:0});changed=true
  }
- }catch{}
+ if(changed)render()
+}
+async function loadCrowds(){
+ if(!window.SEOUL_API||document.hidden||collecting)return
+ collecting=true
+ try{
+ const targets=guidePage?[places[Number(guidePage.dataset.place)]]:allTrips
+ const groups=new Map()
+ for(const p of targets){
+   const id=p.poi||mainPois[p.id],batch=(id-1)>>4
+   if(!groups.has(batch))groups.set(batch,[])
+   groups.get(batch).push([p,id])
+ }
+ const jobs=[...groups]
+ await Promise.all([0,1,2].map(async()=>{
+ while(jobs.length){
+   const [batch,items]=jobs.shift()
+   try{
+     const res=await fetch('/api/crowds?batch='+batch+'&v=3',{signal:AbortSignal.timeout(36000)})
+     if(!res.ok)continue
+     const data=await res.json(),now=Date.now()
+     for(const [p,id] of items){
+       const c=data[id]
+       if(c?.id!==id)continue
+       const live=!!(levels[c.level]&&c.stamp<=now&&now-c.stamp<4500000)
+       Object.assign(p,{live,level:live?c.level:p.example,stamp:live?c.stamp:0,time:c.time,area:c.area,
+         forecast:live?(c.forecast||[]).filter(f=>f[2]>now):null})
+     }
+     if(!guidePage&&jobs.length===groups.size-3)render()
+   }catch{}
  }
  }))
- newTrips.forEach(p=>{if(Date.now()-p.stamp>=4500000)p.live=false})
- render()
+ }finally{collecting=false;expireCrowds();render()}
 }
-
 let saved=[],tab='home',filter='전체',settings=[1,0,0,2,0],timer,seen=[],map,marks,rain=false
 try{saved=JSON.parse(localStorage.getItem('odi-places')||'[]').filter(id=>getTrip(id))}catch{saved=[]}
 function say(s){clearTimeout(timer);(modal.open?modal:document.body).append(toast);toast.textContent=s;toast.className='show';timer=setTimeout(()=>toast.className='',2100)}
@@ -346,7 +366,7 @@ function search(){
  const input=modal.querySelector('input'), box=$('#matches'), rows=box.querySelector('.rows'), empty=box.querySelector('p')
  const normalize=s=>s.replace(/[\s()·]/g,'').toLowerCase()
  const trips=allTrips.map(p=>normalize([p.name,p.gu,p.station,...p.tags,...p.steps,p.id===9?'DDP':p.poi===1?'코엑스':''].join('')))
- const areas=cityAreas.filter(([id])=>![105,68,101,66,91,7,9,73,95,83,116,120].includes(id)&&!newTrips.some(t=>t.poi===id))
+ const areas=cityAreas.filter(([id])=>!mainPois.includes(id)&&!newTrips.some(t=>t.poi===id))
  const keys=trips.concat(areas.map(([,name,gu,,,cat])=>normalize(name+gu+cat)))
  rows.innerHTML=allTrips.map(p=>p.poi?`<button class="match" data-act="walk" data-id="${p.id}"><img loading="lazy" src="${p.src}" alt=""><span>${p.name}<small>${p.title} · ${p.minutes}분</small></span>${ico("ChevronRight")}</button>`:`<button class="match" data-act="detail" data-id="${p.id}"><img src="${p.src}" alt=""><span>${p.name}<small>${p.gu} · ${p.station}</small></span>${ico('ChevronRight')}</button>`).join('')+
  areas.map(([id,name,gu])=>`<a href="/seoul#poi${id}" class="match"><span>${name}<small>${gu} · 실시간 혼잡도</small></span>${ico('ChevronRight')}</a>`).join('')
@@ -428,19 +448,6 @@ async function weather(){
  }catch{el.innerHTML='';$('.wline').hidden=true;temps=null;rain=false}
  recommend()
 }
-async function loadCrowds(){
- if(!window.SEOUL_API)return
- try{
- const res=await fetch('/api/crowds?v=2',{signal:AbortSignal.timeout(18000)})
- if(!res.ok)throw Error()
- const data=await res.json()
- places.forEach(p=>{
- const c=data[p.id];p.live=!!(c&&levels[c.level]&&Date.now()-c.stamp<4500000);p.level=p.live?c.level:p.example
- p.stamp=c?.stamp;p.time=c?.time;p.area=c?.area;p.forecast=p.live?c.forecast?.filter(f=>f[2]>Date.now()):null
- })
- }catch{places.forEach(p=>{p.live=false;p.level=p.example;p.forecast=null})}
- render()
-}
 window.addEventListener('hashchange',route);$('#sort').onchange=render
 function restoreTrip(){
  const code=new URLSearchParams(location.search).get('course')
@@ -456,7 +463,8 @@ function restoreTrip(){
 }
 clock();setInterval(clock,10000);route();restoreTrip();weather();setInterval(weather,900000);loadCrowds();setInterval(loadCrowds,600000)
 
-if(!guidePage){moreLive();setInterval(moreLive,600000)}
+setInterval(expireCrowds,30000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){expireCrowds();loadCrowds()}})
 if(guidePage)recordCourse(+guidePage.dataset.place,'open')
 else {refreshPopular();setInterval(refreshPopular,60000);window.addEventListener('hashchange',refreshPopular)}
 

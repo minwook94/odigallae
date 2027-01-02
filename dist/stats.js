@@ -13,10 +13,21 @@
  }
  })
  document.body.append(box)
- if(value!=='yes'||location.hostname!=='odigallae.com')return
+ if(value!=='yes'||!['odigallae.com','www.odigallae.com'].includes(location.hostname))return
  window.dataLayer=window.dataLayer||[]
  function gtag(){dataLayer.push(arguments)}
  gtag('js',new Date())
  gtag('config',id,{page_location:document.querySelector('link[rel=canonical]').href,page_referrer:document.referrer?new URL(document.referrer).origin:'',cookie_domain:'none',allow_google_signals:false,allow_ad_personalization_signals:false})
+ // Use fixed event names only. Never include typed queries or coordinates.
+ let timer
+ document.addEventListener('input',e=>{
+   if(!e.target.matches('input[type=search]'))return
+   clearTimeout(timer)
+   if(e.target.value.trim())timer=setTimeout(()=>gtag('event','place_search'),700)
+ })
+ document.addEventListener('click',e=>{
+   if(e.target.closest('#toggleCityMap,a[href$="#map"],[data-locate]'))gtag('event','map_select')
+   else if(e.target.closest('.openCard,.guideMore,details.walk summary,[data-act="walk"]'))gtag('event','course_select')
+ })
  const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(s)
 })()
