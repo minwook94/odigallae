@@ -21,6 +21,7 @@
 
 <link rel="stylesheet" href="visit.css">
 <script defer src="visits.js"></script>
+<script defer src="popular.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -42,7 +43,8 @@
 <div class="rowHead subrow"><p id="reason" role="status"></p><div class="railNav"><button id="railPrev" aria-label="이전 장소"><i data-i="ChevronLeft"></i></button><button id="railNext" aria-label="다음 장소"><i data-i="ChevronRight"></i></button></div></div>
 <div id="radius" hidden><label>반경 <select aria-label="검색 반경" id="km"><option value="1">1km</option><option value="3">3km</option><option value="5" selected>5km</option><option value="10">10km</option><option value="0">거리순 전체</option></select></label><button id="locate">현재 위치로 찾기</button><button id="forget" hidden>위치 지우기</button></div>
 <div id="rail"></div></section>
-<div class="shortcut"><button data-act="pick"><i data-i="Dices"></i><span>맞춤 코스 뽑기<small>동행과 예산에 맞게</small></span></button><a href="/meet"><i data-i="TramFront"></i><span>중간지점 찾기<small>출발역 2~4곳 비교</small></span></a><a href="/events"><i data-i="CalendarDays"></i><span>주말 문화행사<small>전시·공연·축제 일정</small></span></a></div>
+<div class="shortcut"><button data-act="pick"><i data-i="Dices"></i><span>맞춤 코스 뽑기<small>동행과 예산에 맞게</small></span></button><a href="/meet"><i data-i="TramFront"></i><span>중간지점 찾기<small>출발역 2~4곳 비교</small></span></a><a href="/events"><i data-i="CalendarDays"></i><span>주말 문화행사<small>전시·공연·축제 일정</small></span></a><button id="makeVote"><i data-i="Users"></i><span>친구와 투표<small>코스 3~5곳 고르기</small></span></button></div>
+<section class="pop"><h2>이번 주 인기 코스 <small>TOP 10</small></h2><p>최근 7일 · 통계에 동의한 방문자의 상세 조회와 저장 합계 · 매분 갱신</p><div id="ranking"></div></section>
 </div>
 <section class="wrap directory">
 <div class="heading"><h2 id="title"></h2><button class="info" data-act="crowd"><span id="source">혼잡도 안내</span><i data-i="Info"></i></button>

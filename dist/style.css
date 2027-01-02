@@ -103,3 +103,20 @@ details[data-trend]>div{margin-top:14px;line-height:1.55}
 .trend{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;margin:10px 0 8px;font-size:11px;text-align:center;font-variant-numeric:tabular-nums}
 .trend b{display:block;width:72%;max-width:26px;margin:0 auto 4px;background:var(--dot,#d5d9dd);border-radius:3px 3px 0 0}
 .trend+small,#board .trend+small{font-size:12px;line-height:1.55}
+.pop{margin-top:38px}.pop h2 small{font-size:14px;color:var(--mint);margin-left:6px}
+.pop p,#ranking small{display:block;font-size:14px;font-weight:450;color:var(--muted);line-height:1.55;margin-top:6px}
+#ranking{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;margin-top:14px}
+#ranking p{grid-column:1/-1;border-block:1px solid var(--line);padding:16px 0}
+#ranking a{justify-content:start;padding:12px 0;border-bottom:1px solid var(--line);gap:14px;font-weight:700}
+#ranking img{width:68px;height:54px;border-radius:8px}#ranking strong{width:23px;text-align:center;font-size:19px}
+#ranking a:nth-child(-n+3) strong{color:var(--mint)}
+@media(max-width:700px){#ranking{grid-template-columns:1fr}.pop p{font-size:13px}}
+.shortcut{grid-template-columns:repeat(4,1fr)}
+@media(max-width:840px){.shortcut{grid-template-columns:1fr 1fr;row-gap:20px}.shortcut>*:nth-child(3){border:0}}
+.ballot input[type=search]{width:100%;background:var(--panel);padding:12px 14px;border-radius:10px}
+.candidates{max-height:40dvh;overflow:auto;margin:10px 0}
+.candidates label,.candidate{display:flex;align-items:center;text-align:left;gap:12px;cursor:pointer;width:100%;padding:10px 4px;border-bottom:1px solid var(--line);font-weight:650}
+.ballot img{width:56px;height:50px;border-radius:8px}.ballot span small{margin:3px 0 0;font-size:13px;font-weight:450}
+.candidates input{accent-color:var(--ink);width:19px;height:19px}.ballot button:disabled{opacity:.45;cursor:default}
+.candidate{margin:10px 0;padding:10px;border-radius:10px;background:linear-gradient(to right,#ffede5 var(--ratio),#f6f7f8 var(--ratio));border:1px solid transparent}
+.candidate[aria-pressed=true]{border-color:var(--accent)}.candidate b{margin-left:auto;white-space:nowrap}

@@ -40,7 +40,7 @@ function ad(position) {
     <div>광고</div><ins class="adsbygoogle" data-ad-client="${publisher}" data-ad-slot="${unit}" data-ad-format="horizontal" data-full-width-responsive="true"></ins></aside>`)
 }
 if(unit) output=output.replace('</head>',block('<script defer src="placement.js"></script>')+'</head>')
-for(const file of ['style.css','visit.css','guide.js','app.js','placement.js','visits.js']){
+for(const file of ['style.css','popular.js','visit.css','guide.js','app.js','placement.js','visits.js']){
   const token=createHash('sha256').update(readFileSync('dist/'+file)).digest('hex').slice(0,12)
   const named=file.replace(/\.(js|css)$/, '.'+token+'.$1')
   writeFileSync('dist/'+named,readFileSync('dist/'+file))
@@ -77,7 +77,7 @@ for(const p of locations){
   writeFileSync('dist/'+slug+'.html',pageHtml)
 }
 const paths=['','events',...plans.map(row=>row[0]),'meet','regions','seoul']
-writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>https://odigallae.com/'+path+'</loc></url>').join('\n')+'</urlset>')
+
 
 const calendar=readFileSync('dist/calendar.fragment','utf8')
 const calendarPage=output.replace(/<main>[\s\S]*?<\/main>/,()=>calendar)
@@ -125,13 +125,14 @@ const areas=`서울|경복궁|국립민속박물관|궁궐 산책 뒤 옛 생활
 경남|통영 중앙시장|동피랑 벽화마을|시장에서 간식을 사고 경사진 골목을 따라 올라가세요.
 제주|제주 동문시장|탑동광장|시장 구경 후 바닷가 광장으로 걸어 나가세요.`.split('\n').map(s=>s.split('|'))
 const mapLink=s=>'<a rel="noreferrer" target="_blank" href="https://map.kakao.com/link/search/'+encodeURIComponent(s)+'">'+s+' ↗</a>'
+const regionPaths='seoul busan daegu incheon gwangju daejeon ulsan sejong gyeonggi gangwon chungbuk chungnam jeonbuk jeonnam gyeongbuk gyeongnam jeju'.split(' ').map(n=>'region-'+n)
 extra.regions=['전국 주말 나들이 코스','17개 시도에서 한 곳씩 골랐어요. 지역을 선택하고 장소 이름을 누르면 카카오맵에서 위치를 확인할 수 있어요.',
- '<select id="region" aria-label="지역 선택"><option value="">전국 보기</option>'+areas.map(([name],i)=>'<option value="r'+i+'">'+name+'</option>').join('')+'</select>'+areas.map(([name,a,b,tip],i)=>'<article data-area="r'+i+'"><b>'+name+'</b><h2>'+mapLink(a)+' → '+mapLink(b)+'</h2><p>'+tip+'</p><a href="#r'+i+'">'+name+'만 보기</a></article>').join('')]
+ '<select id="region" aria-label="지역 선택"><option value="">전국 보기</option>'+areas.map(([name],i)=>'<option value="r'+i+'">'+name+'</option>').join('')+'</select>'+areas.map(([name,a,b,tip],i)=>'<article data-area="r'+i+'"><b>'+name+'</b><h2>'+mapLink(a)+' → '+mapLink(b)+'</h2><p>'+tip+'</p><a href="/'+regionPaths[i]+'">'+name+' 코스 자세히 보기 →</a></article>').join('')]
 const citySrc=readFileSync('dist/city-data.js','utf8')
 const cityRows=JSON.parse(citySrc.split('=')[1])
-const additional=readData('walks','walkData').map(([id,[minutes,caption]])=>{
+const additional=readData('walks','walkData').map(([id,[minutes,caption,steps,tip]])=>{
  const [,name,gu]=cityRows.find(row=>row[0]===id)
- return {name,gu,minutes,caption,path:'/seoul#poi'+id,src:'/assets/walk-'+id+'.webp'}
+ return {id,name,gu,minutes,caption,steps,tip,path:'/walk-'+id,src:'/assets/walk-'+id+'.webp'}
 })
 const directory=locations.flatMap((p,i)=>[{...p,minutes:plans[i][1],caption:plans[i][2],path:'/'+plans[i][0]},...additional.slice(3*i,3*i+3)])
 if(new Set(directory.map(p=>p.path)).size!==48)throw Error('Missing routes')
@@ -151,9 +152,50 @@ extra.seoul=['서울 121곳 실시간 혼잡도','혼잡도별 장소 수를 눌
 <div id="board">${cityRows.map(([id,name,gu])=>'<a href="/seoul#poi'+id+'">'+esc(name)+' · '+gu+'</a>').join('')}</div>
 <p id="citySource">출처 · <a href="https://data.seoul.go.kr/dataList/OA-21778/A/1/datasetView.do" target="_blank" rel="noreferrer">서울특별시 실시간 인구데이터</a> · 한국 시간 기준</p>
 <p>통신 데이터로 추정한 권역별 혼잡도예요. 관측 후 75분이 지났거나 대체 자료인 경우 관측 대기로 표시하고 혼잡도 정렬에서 뒤로 보냅니다. 지역은 대표 지점 기준이에요.</p></section>`]
+const regionNotes=[
+ '궁궐을 둘러볼 때는 건물 전체가 보이는 마당과 처마 아래의 색을 번갈아 살펴보세요. 박물관에서는 방금 본 궁궐 풍경과 평범한 사람들의 일상을 비교해 보세요.',
+ '해변에서 모래를 걷는 구간과 동백섬 산책길을 나눠 잡으세요. 아이와 함께라면 백사장에서 먼저 시간을 보내고 남은 체력에 따라 섬을 돌아보세요.',
+ '벽화가 마음에 들면 같은 자리에서 골목 끝까지 한 장 더 찍어 보세요. 식사 시간 전에 시장 쪽으로 넘어가면 사진을 찍으며 천천히 메뉴를 고를 수 있어요.',
+ '차이나타운의 간판과 문양을 살펴보다가 자유공원으로 올라가면 풍경이 바뀌어요. 경사가 부담스럽다면 공원을 먼저 보고 식사하러 내려오는 순서도 좋아요.',
+ '관심 있는 전시 하나에 시간을 넉넉히 쓰고 동명동으로 넘어가 보세요. 전시를 본 뒤 서로 가장 기억에 남은 장면을 이야기하기 좋은 코스예요.',
+ '수목원에서 계절에 따라 달라지는 나무를 관찰하고 미술관에서 비슷한 색을 찾아보세요. 전시 입장 시간이 정해져 있다면 관람을 먼저 잡아도 좋아요.',
+ '강변의 탁 트인 풍경을 먼저 보고 대숲으로 들어가 보세요. 바람에 대나무가 부딪히는 소리를 듣고 싶다면 일행과 잠시 걸음을 멈춰 보세요.',
+ '물가에서는 호수를 전부 돌기보다 도서관 방향으로 짧게 걸으세요. 도서관에서 각자 한 권을 골라 표지나 첫 문장을 소개해 보세요.',
+ '행궁에서 인상적인 지붕선과 문을 눈여겨본 뒤 행리단길에서 옛집을 고쳐 만든 가게를 찾아보세요. 식사 약속은 행궁 관람이 끝난 뒤로 잡아 두세요.',
+ '파도가 치는 해변과 잔잔한 호수를 한 번에 비교할 수 있어요. 두 곳에서 같은 구도로 수평선을 찍어 보세요. 호수는 한 바퀴를 다 돌지 않아도 좋아요.',
+ '성곽을 따라 걷기 전에 돌아올 시간을 정해 두세요. 오르막에서 힘을 많이 썼다면 자연마당에서는 오래 걷기보다 쉬어 가는 일정을 권해요.',
+ '성곽에서 강이 보이는 지점을 지나면 시장에서 먹어 볼 간식을 하나씩 골라 보세요. 시장 방문이 목적이라면 영업일을 먼저 확인하세요.',
+ '경기전 안에서는 기둥 사이로 보이는 풍경을 담아 보세요. 한옥마을에서는 큰길을 따라가다가 골목으로 한 번 들어가 보는 짧은 동선을 추천해요.',
+ '해가 지기 전에 광장에서 만나 바다 쪽으로 걸어 보세요. 어두워지면 물 위로 불빛이 비치는 곳에서 잠시 쉬고 바람이 강하면 일찍 돌아오세요.',
+ '대릉원의 부드러운 능선을 보고 황리단길에서 낮은 지붕을 찾아보세요. 식사 대기가 길어질 수 있어 골목 산책 시간은 여유롭게 남겨 두세요.',
+ '시장에서 산 음식은 오르막을 시작하기 전에 먹고 가볍게 움직이세요. 벽화 골목에서는 주민의 집 안이나 대문 앞을 촬영하지 않도록 주의하세요.',
+ '시장에서 간식을 나눠 먹고 탑동광장으로 가서 바닷바람을 쐬어 보세요. 바람이 센 날은 광장에 오래 머물기보다 시장 구경에 시간을 더 쓰세요.'
+]
+const walkPhotos=readData('guide','walkCredits')
+additional.forEach(({id,name,gu,minutes,caption,src,steps,tip},i)=>{
+ const credit=walkPhotos[i]
+ extra['walk-'+id]=[name+' '+minutes+'분 코스',gu+' · '+steps.join(' → '),
+ `<img class="tripPhoto" src="${src}" alt="${credit.caption}"><small>사진 · <a href="${credit.url}">${esc(credit.author)}</a> · <a href="${credit.terms}">${credit.license}</a> · 크기 및 형식 조정</small>
+ <article data-route="${id}"><h2>${caption}</h2><p>${tip}</p><ol>${steps.map(s=>'<li>'+mapLink(s)+'</li>').join('')}</ol>
+ <p>약 ${minutes}분 · 교통편과 입장 대기 시간 제외</p><a href="/seoul#poi${id}">현재 혼잡도 및 예측 보기 →</a>
+ <details data-trend="${id}"><summary>지난 12시간 혼잡도</summary><div></div></details>
+ <button id="bookmark">저장하기</button> <button id="sendTrip">코스 공유</button></article>
+ <h2>다른 산책 코스</h2><p>${additional.filter(p=>p.id!==id).sort((a,b)=>Number(b.gu===gu)-Number(a.gu===gu)||Math.abs(a.minutes-minutes)-Math.abs(b.minutes-minutes)).slice(0,3).map(p=>'<a href="'+p.path+'">'+p.name+'</a>').join(' · ')}</p><a href="/">전체 코스 보기 →</a>`]
+})
+areas.forEach(([region,a,b,tip],i)=>{
+ const slug=regionPaths[i]
+ extra[slug]=[region+' 나들이 · '+a+'에서 '+b+'까지',tip,
+ `<article><h2>추천 동선</h2><ol><li>${mapLink(a)}</li><li>${mapLink(b)}</li></ol><p>${regionNotes[i]}</p>
+ <p>출발 전에 지도에서 이동 경로와 각 장소의 운영 여부를 확인하세요.</p>
+ <button id="sendTrip">코스 공유</button></article>
+ <h2>다른 지역 둘러보기</h2><p>${areas.map(([name],n)=>n===i?'':'<a href="/'+regionPaths[n]+'">'+name+'</a>').filter(Boolean).join(' · ')}</p><a href="/regions">전국 나들이 목록 →</a>`]
+})
+paths.push(...additional.map(p=>p.path.slice(1)),...regionPaths)
+writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>https://odigallae.com/'+path+'</loc></url>').join('\n')+'</urlset>')
 for(const [slug,[name,desc,body]] of Object.entries(extra)){
- const page=calendarPage.replace(/<main[^>]*>[\s\S]*?<\/main>/,()=>`<main class="wrap planner"><h1>${name}</h1><p>${desc}</p>${body}</main>`).replace('class="active" aria-current="page"','').replace('data-tab="'+slug+'"','class="active" aria-current="page"').replace('/events.js','/'+slug+'.js?v='+createHash('sha256').update(readFileSync('dist/'+slug+'.js')).digest('hex').slice(0,12))
- writeFileSync('dist/'+slug+'.html',page)
+ const script=/^(walk|region)-/.test(slug)?'trip':slug
+ const page=calendarPage.replace(/<main[^>]*>[\s\S]*?<\/main>/,()=>`<main class="wrap planner"><h1>${name}</h1><p>${desc}</p>${body}</main>`).replace('class="active" aria-current="page"','').replace('data-tab="'+slug+'"','class="active" aria-current="page"').replace('/events.js','/'+script+'.js?v='+createHash('sha256').update(readFileSync('dist/'+script+'.js')).digest('hex').slice(0,12))
+ writeFileSync('dist/'+slug+'.html',script==='trip'?page.replace('</head>','<script defer src="/popular.js?v=1"></script></head>'):page)
 }
 for(const [i,slug] of [...paths,'privacy'].entries()){
   const file='dist/'+(slug||'index')+'.html',url=base+slug
@@ -162,7 +204,7 @@ for(const [i,slug] of [...paths,'privacy'].entries()){
   if(slug==='seoul')raw=raw.replace('wrap planner','wrap planner cityPage')
     .replace('<h1>서울 121곳 실시간 혼잡도</h1><p>'+extra.seoul[1]+'</p>', '<div class="cityHero"><span>서울시 인구 데이터 · 121곳</span><h1>서울 실시간 혼잡도</h1><p>'+extra.seoul[1]+'</p></div>')
     .replace('<head>','<head><script>window.cityStops='+JSON.stringify(locations.map(p=>p.steps))+'</script><script defer src="/visits.js?v=48"></script>')
-  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css?v=guide2"></head>')
+  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css?v=guide3"></head>')
   if(slug!=='privacy')raw=raw.replace('</head>','<script defer src="/'+shareFile+'" data-key="'+(key||'')+'"></script></head>').replace('src="/events.js"','src="/'+eventFile+'"')
   const p=slug==='privacy'?null:locations[i-2], plan=p&&plans[p.id]
   let title,description

@@ -27,6 +27,7 @@ function page(){
  if(location.pathname==='/events'||location.pathname==='/events.html'){
   url.pathname='/events';url.hash=location.hash
  }else if(location.hash==='#map')url.hash='map'
+ if(location.pathname==='/'&&/^#vote=[a-f0-9-]{36}$/.test(location.hash))url.hash=location.hash
  if(location.hash==='#saved')url.pathname='/'
  return {title:location.hash==='#map'?'어디갈래? 서울 지도':document.title,url:url.href,text:document.querySelector('meta[name="description"]')?.content||''}
 }

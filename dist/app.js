@@ -15,7 +15,8 @@ const newTrips=walkData.map(([poi,[minutes,title,steps,tip]],i)=>{
 const allTrips=places.flatMap((p,i)=>[p,...newTrips.slice(i*3,i*3+3)])
 const getTrip=id=>places[id]||newTrips.find(t=>t.id===id)
 function walkDetail(p){
- show(`<div class="cover"><img src="${p.src}" alt="${p.caption}">${savedButton(p,'round')}</div><div class="inside"><h2>${p.name}</h2><small>${p.gu} · 약 ${p.minutes}분 · ${p.live?levels[p.level]+' ('+p.time+' 기준)':'혼잡도 확인 중 또는 자료 없음'}</small><h3>${p.title}</h3>${steps(p)}<p>${p.tip}</p><details data-trend="${p.poi}" data-stamp="${p.stamp||0}" data-level="${p.level}"><summary>지난 12시간 혼잡도</summary><div></div></details><small>대기 시간을 제외한 추천 일정이에요. 방문 전 운영 여부를 확인하세요.</small><div class="buttons"><a class="secondary" href="/seoul#poi${p.poi}">혼잡도 상세</a><button class="primary" data-act="walkShare" data-id="${p.id}">코스 공유</button></div></div>`)
+ recordCourse(p.id,"open")
+ show(`<div class="cover"><img src="${p.src}" alt="${p.caption}">${savedButton(p,'round')}</div><div class="inside"><h2>${p.name}</h2><small>${p.gu} · 약 ${p.minutes}분 · ${p.live?levels[p.level]+' ('+p.time+' 기준)':'혼잡도 확인 중 또는 자료 없음'}</small><h3>${p.title}</h3>${steps(p)}<p>${p.tip}</p><a class="textlink" href="/walk-${p.poi}">코스 상세 페이지 →</a><details data-trend="${p.poi}" data-stamp="${p.stamp||0}" data-level="${p.level}"><summary>지난 12시간 혼잡도</summary><div></div></details><small>대기 시간을 제외한 추천 일정이에요. 방문 전 운영 여부를 확인하세요.</small><div class="buttons"><a class="secondary" href="/seoul#poi${p.poi}">혼잡도 상세</a><button class="primary" data-act="walkShare" data-id="${p.id}">코스 공유</button></div></div>`)
 }
 async function moreLive(){
  if(guidePage||document.hidden)return
@@ -43,6 +44,7 @@ try{saved=JSON.parse(localStorage.getItem('odi-places')||'[]').filter(id=>getTri
 function say(s){clearTimeout(timer);(modal.open?modal:document.body).append(toast);toast.textContent=s;toast.className='show';timer=setTimeout(()=>toast.className='',2100)}
 function save(id){
  const remove=saved.includes(id)
+ if(!remove)recordCourse(id,"save")
  saved=remove?saved.filter(i=>i!==id):[id,...saved]
  let ok=true
  try{localStorage.setItem('odi-places',JSON.stringify(saved))}catch{ok=false}
@@ -356,7 +358,7 @@ document.addEventListener('click',e=>{
  const id=Number(b.dataset.id),p=places[id]
  switch(b.dataset.act){
  case 'walk':walkDetail(getTrip(id));break
- case 'walkShare':{const t=getTrip(id);modal.close();window.openOdiShare({title:t.name+' · '+t.minutes+'분 코스',text:t.steps.join(' → '),url:'https://odigallae.com/seoul#poi'+t.poi});break}
+ case 'walkShare':{const t=getTrip(id);modal.close();window.openOdiShare({title:t.name+' · '+t.minutes+'분 코스',text:t.steps.join(' → '),url:'https://odigallae.com/walk-'+t.poi});break}
  case 'category':filter=b.dataset.name;render();break
  case 'save':save(id);break
  case 'detail':detail(p);break
@@ -425,3 +427,69 @@ function restoreTrip(){
 clock();setInterval(clock,10000);route();restoreTrip();weather();setInterval(weather,900000);loadCrowds();setInterval(loadCrowds,600000)
 
 if(!guidePage){moreLive();setInterval(moreLive,600000)}
+if(guidePage)recordCourse(+guidePage.dataset.place,'open')
+else {refreshPopular();setInterval(refreshPopular,60000);window.addEventListener('hashchange',refreshPopular)}
+
+async function coursePoll(id,body){
+ const response=await fetch('/api/votes'+(id?'?id='+encodeURIComponent(id):''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ if(!response.ok)throw Error(response.status===404?'만료되었거나 없는 투표예요.':'요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.')
+ return response.json()
+}
+function composeVote(){
+ const entries=allTrips.slice().sort((a,b)=>Number(saved.includes(b.id))-Number(saved.includes(a.id)))
+ show(`<div class="inside ballot"><h2>친구와 어디 갈까요?</h2><p>후보를 3~5곳 골라주세요. 링크로 7일 동안 투표할 수 있어요.</p><input type="search" placeholder="장소, 역, 자치구 검색" aria-label="후보 검색"><div class="candidates">${entries.map(p=>`<label><input type="checkbox" value="${p.id}"><img loading="lazy" src="${p.src}" alt=""><span>${p.name}<small>${p.gu} · ${p.minutes||visits[p.id][1]}분 ${saved.includes(p.id)?'· 저장함':''}</small></span></label>`).join('')}</div><small role="status"></small><button class="primary" disabled>투표 만들기</button></div>`)
+ const root=modal.querySelector('.ballot'),boxes=[...root.querySelectorAll('label input')],submit=root.querySelector('.primary'),note=root.querySelector('[role=status]')
+ const picked=()=>boxes.filter(b=>b.checked).map(b=>+b.value)
+ root.querySelector('input').oninput=e=>{
+ const q=e.target.value.replace(/\s/g,'').toLowerCase()
+ for(const b of boxes){const p=getTrip(+b.value);b.parentNode.hidden=![p.name,p.gu,p.station,...p.steps].join('').replace(/\s/g,'').toLowerCase().includes(q)}
+ }
+ root.onchange=()=>{
+ const selected=picked()
+ for(const b of boxes)b.disabled=selected.length>=5&&!b.checked
+ submit.disabled=selected.length<3
+ note.textContent=selected.length+' / 5　'+selected.map(id=>getTrip(id).name).join(', ')
+ }
+ root.onchange()
+ submit.onclick=async()=>{
+ submit.disabled=true
+ try{
+ const {id}=await coursePoll('',{kind:'course',options:picked()})
+ if(root.isConnected&&modal.open){history.replaceState(null,'','/#vote='+id);await openVote(id)}
+ }catch(err){note.textContent=err.message;submit.disabled=false}
+ }
+}
+async function openVote(id,body){
+ const key='vote-'+id
+ if(!body)show('<div class="inside ballot"><h2>친구와 투표</h2><p>결과를 불러오고 있어요.</p></div>')
+ const prev=modal.querySelector('.ballot')
+ if(!prev)return
+ prev.querySelectorAll('button').forEach(b=>b.disabled=true)
+ try{
+ const data=await coursePoll(id,body)
+ if(!modal.open||!prev.isConnected)return
+ const items=data.options.map(n=>typeof n==='number'&&getTrip(n))
+ if(!items.every(Boolean))throw Error('코스 투표 링크를 확인해 주세요.')
+ if(body)localStorage.setItem(key,JSON.stringify(body))
+ const choice=JSON.parse(localStorage.getItem(key)||'{}').choice
+ const total=data.counts.reduce((s,n)=>s+n,0)
+ show(`<div class="inside ballot"><h2>친구와 어디 갈까요?</h2><p>${total}표 · ${new Date(data.expires).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} 마감</p>${items.map((p,i)=>`<button class="candidate" aria-pressed="${choice===i}" data-option="${i}" style="--ratio:${100*data.counts[i]/(total||1)}%"><img src="${p.src}" alt=""><span>${choice===i?'✓ ':''}${p.name}<small>${p.steps.join(' → ')}</small></span><b>${data.counts[i]}표</b></button>`).join('')}<small>링크를 가진 누구나 참여할 수 있어요. 같은 브라우저에서 다시 선택하면 내 표가 바뀌어요.</small><div class="buttons"><button class="secondary">새로고침</button><button class="primary">투표 링크 공유</button></div></div>`)
+ const root=modal.querySelector('.ballot')
+ root.querySelector('.secondary').onclick=()=>openVote(id)
+ root.querySelector('.primary').onclick=()=>window.openOdiShare({title:'어디갈래? 친구와 코스 투표',text:items.map(p=>p.name).join(' · '),url:'https://odigallae.com/#vote='+id})
+ root.querySelectorAll('[data-option]').forEach(b=>b.onclick=()=>{
+ try{
+ const record=JSON.parse(localStorage.getItem(key)||'{}')
+ record.voter??=crypto.randomUUID()
+ localStorage.setItem(key,JSON.stringify(record))
+ openVote(id,{voter:record.voter,choice:+b.dataset.option})
+ }catch{say('투표하려면 브라우저 저장소를 허용해 주세요.')}
+ })
+ }catch(err){if(prev.isConnected&&modal.open){prev.querySelectorAll('button').forEach(b=>b.disabled=false);prev.querySelector('p').textContent=err.message}}
+}
+function followVote(){
+ if(!guidePage&&/^#vote=[a-f0-9-]{36}$/.test(location.hash))openVote(location.hash.slice(6))
+}
+$('#makeVote').onclick=composeVote
+window.addEventListener('hashchange',followVote)
+followVote()
