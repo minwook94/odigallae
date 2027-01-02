@@ -65,6 +65,25 @@ export async function onRequestGet({env,request,waitUntil}) {
  const data={}
  results.forEach(({value},i)=>{if(value&&(batch!==null||value.stamp))data[batch===null?i:value.id]=value})
  const ttl=Object.keys(data).length===targets.length?600:90
+ if(claimed)waitUntil(saveHours(db,+batch,data).catch(()=>console.warn("Crowd history unavailable")))
  if(claimed)await db.prepare('UPDATE city_cache SET expires=?,payload=? WHERE part=?').bind(Date.now()+ttl*1000,JSON.stringify(data),+batch).run().catch(()=>{})
  return respond(data,ttl)
+}
+
+// Aggregate only valid observations. Delayed or incomplete responses leave gaps intact.
+async function saveHours(db,part,data){
+ const buckets=new Map()
+ for(const row of Object.values(data)){
+   if(!row.stamp||!levels[row.level])continue
+   const hour=Math.floor(row.stamp/3600000)
+   if(!buckets.has(hour))buckets.set(hour,{})
+   buckets.get(hour)[row.id]=row.level
+ }
+ if(!buckets.size)return
+ await db.prepare('CREATE TABLE IF NOT EXISTS crowd_hours(part INTEGER,hour INTEGER,levels TEXT NOT NULL,PRIMARY KEY(part,hour))').run()
+ const queries=Array.from(buckets,([hour,bucket])=>db.prepare(
+   'INSERT INTO crowd_hours(part,hour,levels) VALUES (?,?,?) ON CONFLICT(part,hour) DO UPDATE SET levels=json_patch(crowd_hours.levels,excluded.levels)'
+ ).bind(part,hour,JSON.stringify(bucket)))
+ queries.push(db.prepare('DELETE FROM crowd_hours WHERE part=? AND hour<?').bind(part,Math.floor(Date.now()/3600000)-24))
+ await db.batch(queries)
 }

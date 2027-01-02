@@ -13,20 +13,20 @@ function aboutCrowds(){
  <p>넓은 한강공원과 좁은 골목에 같은 수의 사람이 있어도 걸을 때 느끼는 혼잡함은 달라요. 서울시는 통신 데이터로 추정한 인구를 최근 28일의 인구 패턴과 비교하고, 장소 면적과 특성도 고려해 단계를 정해요.</p>
  <h3>방문 전에 확인하세요</h3>
  <p>한 지역의 전반적인 보행 환경을 보여주는 지표예요. 특정 식당의 대기 시간이나 주차장 빈자리까지 알려주지는 않아요. 행사나 교통 통제로 현장 상황이 빠르게 달라질 수 있어요.</p>
- <p>사진은 장소를 소개하는 자료로, 촬영 당시 인파와 표시된 단계는 서로 무관해요.</p>
+ <p>지난 12시간 그래프는 조회 시 수집한 서울시 관측 기록으로, 조회가 없던 시간에는 비어 있을 수 있어요. 예상 혼잡도는 서울시가 제공하는 예측값입니다.</p><p>사진은 장소를 소개하는 자료로, 촬영 당시 인파와 표시된 단계는 서로 무관해요.</p>
  <p>${seoulLink} · <a target="_blank" rel="noreferrer" href="https://data.seoul.go.kr/dataList/OA-21778/A/1/datasetView.do">서울시 인구데이터</a></p>`
 }
 function statusText(){
- if(!guidePage){const list=tab==='saved'?saved.map(getTrip):allTrips;return '서울시 관측 자료가 있는 장소는 '+list.filter(p=>p.live).length+'곳이에요. 예시 또는 자료가 없는 곳은 혼잡도순 정렬에서 뒤로 보내요.'}
- const count=places.filter(p=>p.live).length
- if(!count)return '현재 12곳 모두 예시입니다. 예시 값은 정렬이나 추천에 사용하지 않아요. 실제 방문 전에는 서울시 지도에서 확인해 주세요.'
- return '서울시 자료를 받은 '+count+'곳은 상세 화면에 지역명과 관측 시각을 표시해요. 관측 시각과 조회 시각에 차이가 있어요.'+(count<12?' 나머지 장소는 예시로 표시하며, 혼잡도순 정렬 시 실측 장소 뒤에 표시해요. 예시 값은 추천에 사용하지 않아요.':'')
+ if(guidePage)return '시각과 함께 표시되는 혼잡도는 서울시 권역별 관측값이에요. 자료가 없거나 오래된 경우 관측 대기로 표시합니다.'
+ const list=tab==='saved'?saved.map(getTrip):allTrips
+ return '서울시 관측 자료가 있는 장소는 '+list.filter(p=>p.live).length+'곳이에요. 관측 대기 중인 장소는 혼잡도순 정렬에서 뒤로 보내요.'
 }
 function crowdGuide(){
  show(`<div class="inside guide"><h2>${ico('Users')}혼잡도 안내</h2><p class="notice">${statusText()}</p><h3>걸을 때 느끼는 혼잡도 4단계</h3>${legend()}${aboutCrowds()}<button data-act="close" class="primary">확인</button></div>`)
 }
 function contextCrowd(p){
- return `<div class="context l${p.level}"><div><b><span class="dot"></span> ${levels[p.level]}</b><small>${p.live?'서울시 '+p.area+' · '+p.time+' 기준':'예시 · 현재 관측값이 아니에요'}</small></div>
+ if(!p.live)return '<div class="context">관측 대기<p>최근 75분 이내의 관측값이 있을 때 표시해요.</p><details><summary>혼잡도 4단계와 산정 기준</summary>'+legend()+aboutCrowds()+'</details></div>'
+ return `<div class="context l${p.level}"><div><b><span class="dot"></span> ${levels[p.level]}</b><small>서울시 ${p.area} · ${p.time} 기준</small></div>
  <p>${crowdText[p.level]}</p><details><summary>혼잡도 4단계와 산정 기준</summary>${legend()}${aboutCrowds()}</details></div>`
 }
 function photoSources(){

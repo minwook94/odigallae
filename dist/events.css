@@ -1,30 +1,30 @@
 #calendar{padding:44px 0 64px}
-.bill{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:40px;border:1px solid #334568;border-radius:24px;background:radial-gradient(ellipse at 100% 0,#1b565c,transparent 64%),linear-gradient(110deg,#1d2346,#111e33)}
+.bill{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0}
 .bill h1{font-size:clamp(32px,4vw,50px);letter-spacing:-.055em;margin:10px 0}
 .bill small{color:var(--mint);font-weight:700;letter-spacing:.12em}
-.bill p,.venue,.ev-info{color:#b9c7de;line-height:1.65}
-.weekbox{padding:22px 26px;border:1px dashed #65cbbb;border-radius:16px;white-space:nowrap;text-align:center;background:#09193066}
+.bill p,.venue,.ev-info{color:var(--muted);line-height:1.65}
+.weekbox{padding:22px 26px;border:1px dashed #edb69e;border-radius:16px;white-space:nowrap;text-align:center;background:#fff5ee}
 .weekbox b{display:block;font-size:23px;margin-top:8px}
 .ev-filter{display:flex;flex-wrap:wrap;gap:9px;margin:28px 0 22px}
-.ev-filter button,#more-events{border:1px solid #37415c;color:#c8d3eb;padding:10px 16px;border-radius:24px;font-size:15px}
-.ev-filter [aria-pressed=true]{background:var(--mint);color:#0b1830;border-color:var(--mint);font-weight:750}
+.ev-filter button,#more-events{border:1px solid var(--line);color:var(--muted);padding:10px 16px;border-radius:24px;font-size:15px}
+.ev-filter [aria-pressed=true]{background:var(--mint);color:white;border-color:var(--mint);font-weight:750}
 #event-count{font-size:19px;margin:0 0 18px}
 #event-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.ticket{--accent:#ffc288;display:flex;flex-direction:column;background:var(--panel);border:1px solid #303a57;border-radius:18px;overflow:hidden;padding:0 22px;overflow-wrap:anywhere}
-.ticket[data-kind="전시"]{--accent:#b8a8ff}.ticket[data-kind="공연"]{--accent:#ffabcb}
+.ticket{--accent:#a33c15;display:flex;flex-direction:column;background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;padding:0 22px;overflow-wrap:anywhere}
+.ticket[data-kind="전시"]{--accent:#6241aa}.ticket[data-kind="공연"]{--accent:#ad3266}
 .stub,.ev-links{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 0;font-size:14px}
-.stub{color:var(--accent);border-bottom:1px dashed #414964}
-.stub span{background:#0f152a;color:#c6cee0;border-radius:14px;padding:4px 10px}.stub .free{color:var(--mint)}
+.stub{color:var(--accent);border-bottom:1px dashed var(--line)}
+.stub span{background:var(--panel);color:var(--muted);border-radius:14px;padding:4px 10px}.stub .free{color:var(--mint)}
 .ticket h2{font-size:21px;line-height:1.4;margin:20px 0 10px;letter-spacing:-.04em}
 .ticket b{color:var(--accent);line-height:1.55;font-size:15px;white-space:pre-wrap}
-.ticket p{font-size:15px;line-height:1.65;margin:0 0 18px;color:#d5def2}
-.ticket .venue{color:#a4b4d0;margin:6px 0 14px}
-.ev-links{margin-top:auto;border-top:1px solid #303a57}
+.ticket p{font-size:15px;line-height:1.65;margin:0 0 18px;color:var(--muted)}
+.ticket .venue{color:var(--muted);margin:6px 0 14px}
+.ev-links{margin-top:auto;border-top:1px solid var(--line)}
 .ev-links a:first-child,.ev-info a{color:var(--mint)}
 .ev-links a:hover,.ev-info a:hover{text-decoration:underline}
 #more-events{display:flex;margin:24px auto}
 .ev-info{font-size:14px;margin-top:28px}
 .no-result{grid-column:1/-1;padding:32px 0}
 @media(max-width:1050px){#event-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){#calendar{padding:20px 0 32px}.bill{padding:22px;display:block}.weekbox{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;margin-top:18px}.weekbox b{margin:0;font-size:18px}.ev-filter{gap:7px;margin:18px 0}.ev-filter button{padding:9px 12px;font-size:14px}}
+@media(max-width:760px){#calendar{padding:20px 0 32px}.bill{padding:8px 0;display:block}.weekbox{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;margin-top:18px}.weekbox b{margin:0;font-size:18px}.ev-filter{gap:7px;margin:18px 0}.ev-filter button{padding:9px 12px;font-size:14px}}
 @media(max-width:620px){#event-list{grid-template-columns:1fr}}

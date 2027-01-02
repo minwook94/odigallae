@@ -3,10 +3,10 @@
  let value
  try{value=localStorage.getItem(key)}catch{return}
  const box=document.createElement('aside')
- box.style.cssText='margin:20px auto;padding:15px;width:min(92%,760px);background:#192438;color:white;border-radius:15px;text-align:center;font:14px/2 sans-serif'
+ box.style.cssText='margin:20px auto;padding:15px;width:min(92%,760px);background:#f5f6f7;color:#454b53;border-radius:15px;text-align:center;font:14px/2 sans-serif'
  box.innerHTML=value?'방문 통계 '+(value==='yes'?'허용':'거절')+' · <button>설정 변경</button>':'방문 경로 분석을 위해 Google Analytics 쿠키를 허용할까요? <a href="/privacy">자세히</a> <button>허용</button> <button>거절</button>'
  box.querySelectorAll('button').forEach((b,i)=>{
- b.style.cssText='padding:6px 14px;border-radius:12px;background:#96efd8;color:#142334;margin:3px;cursor:pointer'
+ b.style.cssText='padding:6px 14px;border-radius:12px;background:#fff;color:#262b31;border:1px solid #ddd;margin:3px;cursor:pointer'
  b.onclick=()=>{
  if(value){localStorage.removeItem(key);for(const c of document.cookie.split(';'))if(/^_ga($|_)/.test(c.trim().split('=')[0]))document.cookie=c.split('=')[0].trim()+'=;Max-Age=0;Path=/';location.reload();return}
  localStorage.setItem(key,i?'no':'yes');location.reload()

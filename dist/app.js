@@ -1,9 +1,7 @@
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], ico=n=>icons[n]||'', modal=$('#modal'),toast=$('#toast')
-const flame='<svg viewBox="0 0 24 26" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ff633e" d="M10 0h3v2h3v3h2v6h2V8h2v5h2v7h-2v3h-4v2H6v-2H3v-3H1v-8h2V8h2v4h2V7h3z"/><path fill="#ffac49" d="M11 6h2v3h2v6h3v-2h2v7h-2v3h-3v2H8v-2H6v-3H4v-5h3v2h2v-5h2z"/><path fill="#fff6a4" d="M12 15h2v4h2v4h-2v2h-4v-2H8v-4h2v-2h2z"/></svg>'
 const currentHour=()=>Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',timeZone:'Asia/Seoul',hourCycle:'h23'}).format(new Date()))
 const clock=()=>$('#clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'})
 all('[data-i]').forEach(i=>i.innerHTML=ico(i.dataset.i))
-$('.sky').innerHTML=Array.from({length:24},(_,i)=>'<b style="left:'+((i*37+3)%99)+'%;top:'+((i*19+7)%39)+'%;width:'+(i%4*2+4)+'px;aspect-ratio:1;animation-delay:-'+(i%7*.49)+'s"></b>').join('')
 const newTrips=walkData.map(([poi,[minutes,title,steps,tip]],i)=>{
  const [,name,gu,lat,lng,cat]=cityAreas.find(r=>r[0]===poi)
  const tags=['산책']
@@ -16,11 +14,8 @@ const newTrips=walkData.map(([poi,[minutes,title,steps,tip]],i)=>{
 })
 const allTrips=places.flatMap((p,i)=>[p,...newTrips.slice(i*3,i*3+3)])
 const getTrip=id=>places[id]||newTrips.find(t=>t.id===id)
-function walkCard(p){
- return `<article class="card"><button class="openCard" data-act="walk" data-id="${p.id}"><span class="picture"><img src="${p.src}" loading="lazy" decoding="async" alt="${p.caption}">${p.live?badge(p):'<span class="badge">산책 코스</span>'}</span><span class="cardTitle">${p.name}</span>${loc(p)}<span class="tags">${p.title}</span><span class="duration">추천 ${p.minutes}분 · 코스 보기 →</span></button>${savedButton(p)}</article>`
-}
 function walkDetail(p){
- show(`<div class="cover"><img src="${p.src}" alt="${p.caption}"></div><div class="inside"><h2>${p.name}</h2><small>${p.gu} · 약 ${p.minutes}분 · ${p.live?levels[p.level]+' ('+p.time+' 기준)':'혼잡도 확인 중 또는 자료 없음'}</small><h3>${p.title}</h3>${steps(p)}<p>${p.tip}</p><small>대기 시간을 제외한 추천 일정이에요. 방문 전 운영 여부를 확인하세요.</small><div class="buttons"><a class="secondary" href="/seoul#poi${p.poi}">혼잡도 상세</a><button class="primary" data-act="walkShare" data-id="${p.id}">코스 공유</button></div></div>`)
+ show(`<div class="cover"><img src="${p.src}" alt="${p.caption}">${savedButton(p,'round')}</div><div class="inside"><h2>${p.name}</h2><small>${p.gu} · 약 ${p.minutes}분 · ${p.live?levels[p.level]+' ('+p.time+' 기준)':'혼잡도 확인 중 또는 자료 없음'}</small><h3>${p.title}</h3>${steps(p)}<p>${p.tip}</p><details data-trend="${p.poi}"><summary>지난 12시간 혼잡도</summary><div></div></details><small>대기 시간을 제외한 추천 일정이에요. 방문 전 운영 여부를 확인하세요.</small><div class="buttons"><a class="secondary" href="/seoul#poi${p.poi}">혼잡도 상세</a><button class="primary" data-act="walkShare" data-id="${p.id}">코스 공유</button></div></div>`)
 }
 async function moreLive(){
  if(guidePage||document.hidden)return
@@ -53,13 +48,112 @@ function save(id){
  try{localStorage.setItem('odi-places',JSON.stringify(saved))}catch{ok=false}
  all('[data-act=save]').filter(b=>+b.dataset.id===id).forEach(b=>{b.classList.toggle('saved',!remove);b.setAttribute('aria-pressed',String(!remove));b.setAttribute('aria-label',getTrip(id).name+(remove?' 저장':' 저장 취소'))})
  $('#count').textContent=saved.length||''
- if(tab==='saved')render()
+ if(tab==='saved')render();else lastRail=null
  say(!ok?'이 창에서만 변경돼요.':remove?'저장함에서 삭제했어요.':'저장함에 담았어요.')
 }
 function savedButton(p,cls='save'){const on=saved.includes(p.id);return `<button class="${cls} ${on?'saved':''}" data-act="save" data-id="${p.id}" aria-pressed="${on}" aria-label="${p.name} ${on?'저장 취소':'저장'}">${ico('Bookmark')}</button>`}
-const badge=p=>`<span class="badge l${p.level}">${levels[p.level]}${p.live?'':' · 예시'}</span>`
-const loc=p=>`<span class="loc">${ico("MapPin")}${p.gu} · ${p.station}</span>`
-const card=(p,index)=>`<article class="card"><a href="/${visits[p.id][0]}" class="openCard"><span class="picture"><img src="${p.src}" alt="" loading="${p.id<4?'eager':'lazy'}">${badge(p)}</span><span class="cardTitle">${tab==='map'?'<small>'+(index+1)+'. </small>':''}${p.name}</span>${loc(p)}<span class="tags">${p.tags.map(t=>'#'+t).join(' ')}</span><span class="duration">${p.when} · 추천 ${visits[p.id][1]}분</span></a>${savedButton(p)}</article>`
+const badge=p=>p.live?`<span class="badge l${p.level}">${levels[p.level]}</span>`:'<span class="badge unknown">관측 대기</span>'
+function courseCard(p,km=null){
+ const tag=p.poi?'button':'a'
+ const target=p.poi?'data-act="walk" data-id="'+p.id+'"':'href="/'+visits[p.id][0]+'"'
+ const mins=p.minutes||visits[p.id][1],name=(p.poi===1?'코엑스·봉은사':p.name).replace(' 관광특구','').replace('광장(전통)시장','광장시장')
+ const distance=km===null?'':`<b>${km<1?Math.round(km*1000)+'m':km.toFixed(1)+'km'}</b> · `
+ return `<article class="card"><${tag} class="openCard" ${target}><span class="picture"><img src="${p.src}" loading="lazy" decoding="async" alt="${p.caption||''}">${badge(p)}</span><span class="cardTitle">${name}</span><span class="loc">${distance}${p.gu} · ${mins}분</span><span class="tags">${p.title||visits[p.id][2]}</span></${tag}>${savedButton(p)}</article>`
+}
+const featureSlides=[
+ [3,'북촌, 기와지붕 너머<br>오래된 도서관','52%'],
+ [1,'성수의 붉은 벽돌길,<br>커피 한 잔의 여유','56%'],
+ [8,'불이 켜지는 저녁,<br>반포대교 아래서','53%'],
+ [2,'서울숲 나무 사이로<br>거울연못까지','56%']
+]
+let slide=0
+function turn(delta){
+ slide=(slide+delta+featureSlides.length)%featureSlides.length
+ const [id,title,focus]=featureSlides[slide],p=places[id]
+ $('#spotImage').src=p.src
+ $('#spotImage').style.objectPosition='50% '+focus
+ $('#spot').href='/'+visits[id][0]
+ $('#spotTitle').innerHTML=title
+ $('#spotMeta').textContent=p.gu+'　·　도보 '+visits[id][1]+'분'
+ $('#spotPage').textContent='0'+(slide+1)+' / 0'+featureSlides.length
+}
+$('#spotPrev').onclick=()=>turn(-1)
+$('#spotNext').onclick=()=>turn(1)
+let startPoint
+$('#spot').addEventListener('touchstart',e=>{startPoint=e.touches[0]},{passive:true})
+$('#spot').addEventListener('touchend',e=>{
+ const end=e.changedTouches[0]
+ if(!startPoint||!end)return
+ const dx=end.clientX-startPoint.clientX
+ if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(end.clientY-startPoint.clientY)*1.6){if(e.cancelable)e.preventDefault();turn(dx<0?1:-1)}
+ startPoint=null
+})
+let lastRail=null,feed='today',temps=null,distances=null,locStatus='',locating=false,geoRequest=0
+const rail=$('#rail')
+function travelDistance(a,b,p){
+ const rad=Math.PI/180
+ const h=Math.sin((p.lat-a)*rad/2)**2+Math.cos(a*rad)*Math.cos(p.lat*rad)*Math.sin((p.lng-b)*rad/2)**2
+ return 12742*Math.asin(Math.min(1,Math.sqrt(h)))
+}
+function findMe(){
+ if(!navigator.geolocation){locStatus='현재 브라우저에서는 위치를 사용할 수 없어요.';recommend();return}
+ const request=++geoRequest
+ locating=true;locStatus='현재 위치를 확인하고 있어요.';recommend()
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+ if(request!==geoRequest)return
+ distances=new Map(allTrips.map(p=>[p.id,travelDistance(coords.latitude,coords.longitude,p)]))
+ locStatus='';locating=false;rail.scrollLeft=0;recommend()
+ },e=>{
+ if(request!==geoRequest)return
+ locating=false;locStatus=e.code===1?'위치 권한이 꺼져 있어요. 브라우저에서 권한을 허용하고 다시 시도해 주세요.':'위치를 확인하지 못했어요. 다시 시도해 주세요.'
+ recommend()
+ },{timeout:10000,maximumAge:60000})
+}
+function railControls(){
+ const last=rail.scrollWidth-rail.clientWidth
+ $('.railNav').hidden=last<2
+ $('#railPrev').disabled=rail.scrollLeft<2
+ $('#railNext').disabled=rail.scrollLeft>=last-2
+}
+rail.onscroll=railControls
+window.addEventListener('resize',railControls)
+for(const [sel,sign] of [['#railPrev',-1],['#railNext',1]])$(sel).onclick=()=>{
+ const step=rail.children[1]?.offsetLeft-rail.children[0]?.offsetLeft
+ if(step)rail.scrollBy({left:sign*step*Math.max(1,Math.floor((rail.clientWidth+24)/step)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+}
+function recommend(){
+ if(guidePage||tab!=='home')return
+ const hour=currentHour(),inside=rain||temps!==null&&(temps<=3||temps>=30)
+ let rows=[],text='',empty=''
+ const near=feed==='near',km=Number($('#km').value)
+ for(const b of all('[data-feed]'))b.setAttribute('aria-pressed',String(b.dataset.feed===feed))
+ $('#radius').hidden=!near
+ $('#forget').hidden=!distances&&!locating
+ $('#locate').disabled=locating
+ if(near){
+ if(distances)rows=allTrips.filter(p=>!km||distances.get(p.id)<=km).sort((a,b)=>distances.get(a.id)-distances.get(b.id))
+ text=locStatus||(distances?'가까운 코스 '+rows.length+'곳 · 권역 중심까지 직선거리':'위치를 허용하면 가까운 순서대로 보여드려요. 좌표는 저장하지 않아요.')
+ if(distances&&!rows.length)empty='반경 안에 코스가 없어요. 거리를 더 넓혀 보세요.'
+ }else if(feed==='calm'){
+ rows=allTrips.filter(p=>p.live&&p.level===0)
+ text='서울시 관측 기준 ‘여유’인 코스 '+rows.length+'곳'
+ if(!rows.length)empty=allTrips.some(p=>p.live)?'확인된 코스 중 지금 여유로운 곳이 없어요.':'현재 확인할 수 있는 관측 자료가 없어요.'
+ }else{
+ const night=hour>=17||hour<6
+ const ids=inside?[1001,1,1064,1017,1004,9,1010,1003]:night?[8,9,5,4,1006,11,0,1033]:[2,1008,7,1094,0,1054,11,1127]
+ rows=ids.map(getTrip)
+ text=inside?(rain?'비나 눈이 오는 날':'기온이 '+Math.round(temps)+'°C인 날')+' · 실내에 들를 수 있는 코스':night?'해가 진 뒤, 야경과 골목길을 따라':'낮에 걷기 좋은 숲길과 물가 산책'
+ if(temps===null)text=night?'저녁에 걷기 좋은 야경 명소':'숲길부터 한강까지, 산책 코스 여덟 곳'
+ }
+ $('#reason').textContent=text
+ const content=rows.map(p=>courseCard(p,near?distances.get(p.id):null)).join('')||(empty?'<p class="noFeed">'+empty+'</p>':'')
+ if(lastRail!==content){rail.innerHTML=content;lastRail=content}
+ railControls()
+}
+for(const b of all('[data-feed]'))b.onclick=()=>{feed=b.dataset.feed;rail.scrollLeft=0;recommend()}
+$('#km').onchange=()=>{rail.scrollLeft=0;recommend()}
+$('#locate').onclick=findMe
+$('#forget').onclick=()=>{geoRequest++;locating=false;distances=null;locStatus='';recommend()}
 const guidePage = document.querySelector('.visit')
 function render(){
  if(guidePage){
@@ -72,22 +166,31 @@ function render(){
    return
  }
  $('#hero').hidden=tab!=='home'
- $('#title').innerHTML=tab==='home'?flame+'서울 추천 코스 48':tab==='map'?ico('Map')+'서울 지도':ico('Bookmark')+'저장함'
+ $('#title').innerHTML=tab==='home'?'서울 코스 전체 <small>48</small>':tab==='map'?'서울 지도':'저장함'
  $('#mapBox').hidden=tab!=='map'
  $('#count').textContent=saved.length||''
  $('#source').textContent='실측 '+(tab==='saved'?saved.map(getTrip):allTrips).filter(p=>p.live).length+'곳 · 안내'
- all('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab))
+ all('[data-tab]').forEach(el=>{
+   el.classList.toggle('active',el.dataset.tab===tab)
+   if(el.dataset.tab===tab)el.setAttribute('aria-current','page')
+   else el.removeAttribute('aria-current')
+ })
+ if($('#filters').dataset.chosen!==filter){
+ $('#filters').dataset.chosen=filter
  $('#filters').innerHTML=Object.entries(cats).map(([name,key])=>`<button class="${name===filter?'on':''}" aria-pressed="${name===filter}" data-act="category" data-name="${name}">${ico(key)}${name}</button>`).join('')
- const list=(tab==='saved'?saved.map(getTrip):allTrips).filter(p=>filter==='전체'||p.tags.includes(filter)).filter(p=>tab!=='map'||[p.name,p.gu,...p.steps,p.station].join('').replace(/\s/g,'').toLowerCase().includes($('#mapQuery').value.replace(/\s/g,'').toLowerCase()))
+ }
+ const list=(tab==='saved'?saved.map(getTrip):allTrips).filter(p=>filter==='전체'||p.tags.includes(filter)).filter(p=>tab!=='map'||[p.name,p.gu,...p.steps,p.station,p.poi===1?'코엑스':p.id===9?'DDP':''].join('').replace(/\s/g,'').toLowerCase().includes($('#mapQuery').value.replace(/\s/g,'').toLowerCase()))
  switch($('#sort').value){
  case 'quiet':list.sort((a,b)=>(a.live?a.level:4)-(b.live?b.level:4));break
  case 'busy':list.sort((a,b)=>(b.live?b.level:-1)-(a.live?a.level:-1));break
  case 'name':list.sort((a,b)=>a.name.localeCompare(b.name,'ko'));break
  }
  $('.directory').classList.toggle('mapMode',tab==='map')
- const cards=tab==='map'?[]:list.map((p,i)=>p.poi?walkCard(p):card(p,i))
- $('#next-list').innerHTML=cards.slice(6).join('')
- $('#list').innerHTML=cards.slice(0,6).join('')||`<div class="empty">${ico('Bookmark')}<h3>${saved.length?'이 분류에 저장한 곳이 없어요':'아직 저장한 장소가 없어요'}</h3><p>마음에 드는 장소의 북마크를 눌러 보세요.</p><a class="primary" href="#">장소 둘러보기</a></div>`
+ recommend()
+ $('#resultCount').textContent=filter!=='전체'&&tab!=='map'?filter+' · '+list.length+'곳':''
+ const cards=tab==='map'?[]:list.map(p=>courseCard(p))
+ $('#next-list').innerHTML=cards.slice(8).join('')
+ $('#list').innerHTML=cards.slice(0,8).join('')||(tab==='map'?'':`<div class="empty">${ico('Bookmark')}<h3>${filter!=='전체'?'이 분류에 맞는 코스가 없어요':'아직 저장한 장소가 없어요'}</h3><p>마음에 드는 장소의 북마크를 눌러 보세요.</p><a class="primary" href="#">장소 둘러보기</a></div>`)
  window.dispatchEvent(new Event('directory-render'))
  if(tab==='map'){
  $('#legend-items').innerHTML=levels.map((n,i)=>'<span class="l'+i+'"><b class="dot"></b>'+n+'</span>').join('')
@@ -116,10 +219,18 @@ function pinButton({items,i},zoom){
 }
 function selectPlace(p){
  activePlace=p
+ const current=$('#mapResults .current')
+ current?.classList.remove('current')
+ const selectedRow=$('#mapResults [data-locate="'+p.id+'"]')
+ selectedRow?.classList.add('current')
+ if(selectedRow){
+ const panel=$('#mapResults'),rect=selectedRow.getBoundingClientRect(),frame=panel.getBoundingClientRect()
+ if(rect.top<frame.top||rect.bottom>frame.bottom)panel.scrollTop+=rect.top-frame.top
+ }
  const box=$('#mapPreview')
  box.hidden=false
  box.innerHTML=`<img src="${p.src}" alt=""><div><small>${p.gu} · ${p.minutes||visits[p.id][1]}분 · ${p.live?levels[p.level]:'관측 대기'}</small><strong>${p.name}</strong><button data-act="${p.poi?'walk':'detail'}" data-id="${p.id}">코스 자세히 보기 →</button></div><button aria-label="미리보기 닫기" class="hidePreview">${ico('X')}</button>`
- box.querySelector('.hidePreview').onclick=()=>{activePlace=null;box.hidden=true}
+ box.querySelector('.hidePreview').onclick=()=>{activePlace=null;box.hidden=true;selectedRow?.classList.remove("current")}
 }
 function mapPanel(list){
  const panel=$('#mapResults')
@@ -145,7 +256,7 @@ function leafletPins(){
 }
 
 const pinHelp='숫자가 있는 남색 원은 묶인 코스 수예요. 색상 핀은 목록 번호예요. 위치는 권역 기준입니다.'
-$('#mapQuery').oninput=()=>render()
+$('#mapQuery').oninput=()=>{$('#mapResults').scrollTop=0;render()}
 function leafletMap(list,refit){
  const mobile=innerWidth<970
  if(!map){
@@ -179,7 +290,7 @@ const shareBtn=(p,type)=>`<button data-act="share" data-id="${p.id}" data-type="
 function detail(p){location.assign('/'+visits[p.id][0])}
 let duration=0
 function picker(){
- show(`<div class="inside"><h2>${ico('Dices')}맞춤 코스 뽑기</h2><div class="group"><h3>산책 시간은 얼마나 있나요?</h3><div class="choices">${[0,45,60,90].map(n=>`<button class="option ${duration===n?'on':''}" data-act="duration" data-id="${n}" aria-pressed="${duration===n}">${n?n+'분 이내':'상관없음'}</button>`).join('')}</div></div>${conditions.map(([q,labels,keys],i)=>`<div class="group"><h3>${q}</h3><div class="choices">${labels.map((a,j)=>`<button data-act="choose" data-group="${i}" data-id="${j}" class="option ${settings[i]===j?'on':''}" aria-pressed="${settings[i]===j}">${ico(keys[j])}${a}</button>`).join('')}</div></div>`).join('')}<button class="primary" data-act="roll">${ico('Dice5')}코스 뽑기</button><small>교통비를 제외한 예산이에요. 혼잡도는 예시가 포함될 수 있어요.</small></div>`)
+ show(`<div class="inside"><h2>${ico('Dices')}맞춤 코스 뽑기</h2><div class="group"><h3>산책 시간은 얼마나 있나요?</h3><div class="choices">${[0,45,60,90].map(n=>`<button class="option ${duration===n?'on':''}" data-act="duration" data-id="${n}" aria-pressed="${duration===n}">${n?n+'분 이내':'상관없음'}</button>`).join('')}</div></div>${conditions.map(([q,labels,keys],i)=>`<div class="group"><h3>${q}</h3><div class="choices">${labels.map((a,j)=>`<button data-act="choose" data-group="${i}" data-id="${j}" class="option ${settings[i]===j?'on':''}" aria-pressed="${settings[i]===j}">${ico(keys[j])}${a}</button>`).join('')}</div></div>`).join('')}<button class="primary" data-act="roll">${ico('Dice5')}코스 뽑기</button><small>교통비를 제외한 예산이에요. 혼잡도는 서울시 관측값만 반영해요.</small></div>`)
 }
 const selected=()=>settings.map((v,i)=>conditions[i][1][v])
 function roll(){
@@ -197,7 +308,7 @@ function roll(){
  if(transport==='도보'&&p.tags.includes('산책'))score+=2
  if(!settings[3]&&p.tags.includes('산책'))score+=3
  if(settings[3]&&p.tags.includes('카페'))score+=1
- if(rain&&time==='지금'&&(p.tags.includes('카페')||p.id===9))score+=4
+ if((rain||temps!==null&&(temps<=3||temps>=30))&&time==='지금'&&(p.tags.includes('카페')||p.id===9))score+=4
  return {p,score}
  }).sort((a,b)=>b.score-a.score)
  const p=ranked[0].p;seen.push(p.id);trip(p)
@@ -206,7 +317,7 @@ const allowance=['무료 산책 · 간식은 미리 준비해요.','카페나 �
 function trip(p){
  const [who,mood,time,budget,transport]=selected()
  const access=[link(p.steps[0],'출발 지점까지 걷기'),link(p.steps[0],p.station+' 인근 출발 지점 확인'),link(p.steps[0]+' 주변 주차장','출발 지점 주변 주차장 찾기')][settings[4]]
- show(cover(p)+`<div class="inside"><h2>${p.name} 코스</h2><small>${[who,time,transport,'1인 '+budget].join(' · ')}${p.live?' · 서울시 '+p.time:' · 혼잡도 예시'}</small><p>${p.desc}</p>${contextCrowd(p)}<h3>약 ${visits[p.id][1]}분 · ${visits[p.id][2]}</h3>${steps(p)}<p>${visits[p.id][3]}</p>
+ show(cover(p)+`<div class="inside"><h2>${p.name} 코스</h2><small>${[who,time,transport,'1인 '+budget].join(' · ')}${p.live?' · 서울시 '+p.time:' · 관측 대기'}</small><p>${p.desc}</p>${contextCrowd(p)}<h3>약 ${visits[p.id][1]}분 · ${visits[p.id][2]}</h3>${steps(p)}<p>${visits[p.id][3]}</p>
  <details><summary>비가 오면 · ${visits[p.id][4]}</summary><p>${visits[p.id][5]}</p>${link(visits[p.id][4],'실내 장소 확인')}</details>
  <small>${access} · 이후 도보 이동</small>
  <h3>예산 가이드</h3><p>${allowance[settings[3]]}</p>
@@ -229,9 +340,9 @@ function search(){
  const input=modal.querySelector('input');input.focus()
  input.oninput=()=>{
  const q=input.value.replace(/[\s()·]/g,'').toLowerCase()
- const found=allTrips.filter(p=>[p.name,p.gu,p.station,...p.tags,...p.steps,p.id===9?'DDP':''].join('').replace(/\s/g,'').toLowerCase().includes(q))
- const more=cityAreas.filter(([id,name,gu,,,cat])=>q&&!newTrips.some(t=>t.poi===id)&&(name+gu+cat).replace(/[\s()·]/g,'').toLowerCase().includes(q)).map(([id,name,gu])=>`<a href="/seoul#poi${id}" class="match"><span>${name}<small>${gu} · 실시간 혼잡도</small></span>${ico('ChevronRight')}</a>`).join('')
- $('#matches').innerHTML=found.map(p=>p.poi?`<button class="match" data-act="walk" data-id="${p.id}"><span>${p.name}<small>${p.title} · ${p.minutes}분</small></span>${ico("ChevronRight")}</button>`:`<button class="match" data-act="detail" data-id="${p.id}"><img src="${p.src}" alt=""><span>${p.name}<small>${p.gu} · ${p.station}</small></span>${ico('ChevronRight')}</button>`).join('')+more||'<p>검색 결과가 없어요. 다른 지역이나 테마를 입력해 보세요.</p>'
+ const found=allTrips.filter(p=>[p.name,p.gu,p.station,...p.tags,...p.steps,p.id===9?'DDP':p.poi===1?'코엑스':''].join('').replace(/[\s()·]/g,'').toLowerCase().includes(q))
+ const more=cityAreas.filter(([id,name,gu,,,cat])=>q&&![105,68,101,66,91,7,9,73,95,83,116,120].includes(id)&&!newTrips.some(t=>t.poi===id)&&(name+gu+cat).replace(/[\s()·]/g,'').toLowerCase().includes(q)).map(([id,name,gu])=>`<a href="/seoul#poi${id}" class="match"><span>${name}<small>${gu} · 실시간 혼잡도</small></span>${ico('ChevronRight')}</a>`).join('')
+ $('#matches').innerHTML=found.map(p=>p.poi?`<button class="match" data-act="walk" data-id="${p.id}"><img loading="lazy" src="${p.src}" alt=""><span>${p.name}<small>${p.title} · ${p.minutes}분</small></span>${ico("ChevronRight")}</button>`:`<button class="match" data-act="detail" data-id="${p.id}"><img src="${p.src}" alt=""><span>${p.name}<small>${p.gu} · ${p.station}</small></span>${ico('ChevronRight')}</button>`).join('')+more||'<p>검색 결과가 없어요. 다른 지역이나 테마를 입력해 보세요.</p>'
  $('#matches').insertAdjacentHTML('afterbegin','<a class="match" href="/seoul">서울 121곳 혼잡도 전체 보기 →</a>')
  };input.oninput()
  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#matches button,#matches a[href*=poi]')?.click()}
@@ -255,7 +366,7 @@ document.addEventListener('click',e=>{
  case 'settings':mapSettings();break
  case 'connect':changeKey(false);break
  case 'resetKey':changeKey(true);break
- case 'resetMap':activePlace=null;filter='전체';$('#mapQuery').value='';mapSignature='';render();break
+ case 'resetMap':activePlace=null;filter='전체';$('#mapQuery').value='';$('#mapResults').scrollTop=0;mapSignature='';render();break
  case 'pick':picker();break
  case 'duration':duration=id;seen=[];for(const x of b.parentNode.children){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))}break
  case 'choose':settings[+b.dataset.group]=id;seen=[];[...b.parentElement.children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});break
@@ -266,7 +377,7 @@ document.addEventListener('click',e=>{
 })
 function route(){
  mapSignature='';activePlace=null;modal.close();tab=['#map','#saved'].includes(location.hash)?location.hash.slice(1):'home'
- filter='전체';$('#filters').scrollLeft=0;$('#sort').value='rec';render();window.scrollTo(0,0)
+ filter='전체';$('#mapQuery').value='';$('#filters').scrollLeft=0;$('#sort').value='rec';render();window.scrollTo(0,0)
  if(!guidePage && ["#pick","#search"].includes(location.hash)){const action=location.hash;history.replaceState(null,"",location.pathname);action==="#pick"?picker():search()}
 }
 async function weather(){
@@ -275,10 +386,11 @@ async function weather(){
  const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=temperature_2m,weather_code&timezone=Asia%2FSeoul',{signal:AbortSignal.timeout(7500)})
  const {current:c}=await r.json()
  if(!Number.isFinite(c.temperature_2m)||Math.abs(Date.now()-Date.parse(c.time+':00+09:00'))>5400000)throw Error()
- const code=c.weather_code;rain=code>=50
+ temps=c.temperature_2m;const code=c.weather_code;rain=code>=50
  const symbol=code>=95?'CloudLightning':code>=71&&code<=77||code>=85?'Snowflake':rain?'CloudRain':code>=3?'Cloud':currentHour()>=18||currentHour()<6?'CloudMoon':code?'CloudSun':'Sun'
  el.innerHTML=ico(symbol)+Math.round(c.temperature_2m)+'°C';el.title='서울 기온 · '+c.time.slice(11)+' 기준';$('.wline').hidden=false
- }catch{el.innerHTML='';$('.wline').hidden=true;rain=false}
+ }catch{el.innerHTML='';$('.wline').hidden=true;temps=null;rain=false}
+ recommend()
 }
 async function loadCrowds(){
  if(!window.SEOUL_API)return
@@ -287,8 +399,8 @@ async function loadCrowds(){
  if(!res.ok)throw Error()
  const data=await res.json()
  places.forEach(p=>{
- const c=data[p.id];p.live=!!(c&&levels[c.level]);p.level=p.live?c.level:p.example
- p.time=c?.time;p.area=c?.area;p.forecast=c?.forecast
+ const c=data[p.id];p.live=!!(c&&levels[c.level]&&Date.now()-c.stamp<4500000);p.level=p.live?c.level:p.example
+ p.time=c?.time;p.area=c?.area;p.forecast=p.live?c.forecast?.filter(f=>f[2]>Date.now()):null
  })
  }catch{places.forEach(p=>{p.live=false;p.level=p.example;p.forecast=null})}
  render()

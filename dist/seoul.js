@@ -1,6 +1,6 @@
 (()=>{
 const by=id=>document.getElementById(id),board=by('board'),query=by('cityQuery'),district=by('district'),topic=by('topic'),order=by('order')
-const palette=['#5af0ca','#95c8ff','#ffcf72','#ff929a','#c1c7d4'],words=['여유','보통','약간 붐빔','붐빔','관측 대기']
+const palette=['#08794e','#2061af','#9c5700','#c6312c','#646e7a'],words=['여유','보통','약간 붐빔','붐빔','관측 대기']
 const key='odi-city-saved',cache={},normalize=s=>s.toLowerCase().replace(/[\s()·]/g,'')
 const places=cityAreas.map(([id,name,gu,lat,lng,cat])=>({id,name,gu,lat,lng,cat,search:normalize(name+gu+cat)}))
 let saved=new Set(),map,pins,busy=false,focused,failed=0
@@ -43,7 +43,7 @@ function card(p){
  const {id,name,gu,cat,lvl}=p,r=cache[id],upcoming=lvl<4?r.forecast.filter(f=>f[2]>Date.now()):[]
  const forecast=upcoming.length?`<details><summary>시간대별 예상 혼잡도</summary><div class="future">${upcoming.map(([h,l])=>flag(l,h+'시 ')).join('')}</div></details>`:''
  return `<article id="poi${id}" style="--tone:${palette[lvl]}"><div class="topline">${flag(lvl)}<small>${gu} · ${cat}</small></div><h2>${name}</h2>
- <small>${lvl<4?'서울시 '+r.time+' 기준':busy?'관측 자료 확인 중':'현재 관측 자료 없음'}</small>${course(id)}${forecast}
+ <small>${lvl<4?'서울시 '+r.time+' 기준':busy?'관측 자료 확인 중':'현재 관측 자료 없음'}</small>${course(id)}${forecast}<details class="history" data-trend="${id}"><summary>지난 12시간 혼잡도</summary><div></div></details>
  <div class="actions"><a href="https://map.kakao.com/link/search/${encodeURIComponent(name.split("·")[0].replace(" 관광특구","").replace("(전통)",""))}" target="_blank" rel="noreferrer">카카오맵 ↗</a>
  <button data-save="${id}" aria-pressed="${saved.has(id)}" aria-label="${name} 저장">${saved.has(id)?'저장됨':'저장'}</button>
  <button data-send="${id}" aria-label="${name} 공유">공유</button></div></article>`
@@ -78,7 +78,7 @@ function render(refit=true){
  by('progress').textContent='결과 '+rows.length+'곳 · 전체 '+places.length+'곳 중 실측 '+places.filter(p=>p.lvl<4).length+'곳'+(busy?' · 업데이트 중':failed?' · 일부 자료 수신 실패':'')
  const opened=[...board.querySelectorAll('details[open]')].map(d=>[d.parentNode.id,d.className])
  board.innerHTML=rows.map(card).join('')||'<p>맞는 장소가 없어요. 조건을 초기화해 보세요.</p>'
- for(const [id,cls] of opened){const d=by(id)?.querySelector(cls?'details.walk':'details:not(.walk)');if(d)d.open=true}
+ for(const [id,cls] of opened){const d=by(id)?.querySelector(cls?'details.'+cls:'details:not(.walk,.history)');if(d)d.open=true}
  if(focused)board.querySelector('details.walk')?.setAttribute('open','')
  if(refit)draw(rows)
  by('resetCity').textContent=focused?'전체 보기':'초기화'
