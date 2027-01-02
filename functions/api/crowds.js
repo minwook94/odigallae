@@ -46,16 +46,18 @@ export async function onRequestGet({env,request,waitUntil}) {
    return response
  }
  // Reuse a single snapshot across edge locations. The lock expires automatically on failure.
- let claimed=false
+ let claimed=false, previous={}, lease
  if(db){
    try{
      await db.prepare('CREATE TABLE IF NOT EXISTS city_cache (part INTEGER PRIMARY KEY, expires INTEGER, payload TEXT)').run()
      const now=Date.now()
      const prev=await db.prepare('SELECT * FROM city_cache WHERE part=?').bind(+batch).first()
-     if(prev?.payload&&prev.expires>now)return respond(JSON.parse(prev.payload),Math.max(1,Math.floor((prev.expires-now)/1000)))
-     const lock=await db.prepare('INSERT INTO city_cache(part,expires) VALUES(?,?) ON CONFLICT(part) DO UPDATE SET expires=excluded.expires WHERE city_cache.expires<=?').bind(+batch,now+40000,now).run()
+     if(prev?.payload)previous=JSON.parse(prev.payload)
+     if(prev?.expires>now)return respond(previous,Math.min(prev.payload?600:5,Math.max(1,Math.floor((prev.expires-now)/1000))))
+     lease=now+40000
+     const lock=await db.prepare('INSERT INTO city_cache(part,expires) VALUES(?,?) ON CONFLICT(part) DO UPDATE SET expires=excluded.expires WHERE city_cache.expires<=?').bind(+batch,lease,now).run()
      claimed=!!lock.meta.changes
-     if(!claimed&&prev?.payload)return respond(JSON.parse(prev.payload),20)
+     if(!claimed)return respond(previous,5)
    }catch{}
  }
  const results=[]
@@ -65,8 +67,14 @@ export async function onRequestGet({env,request,waitUntil}) {
  const data={}
  results.forEach(({value},i)=>{if(value&&(batch!==null||value.stamp))data[batch===null?i:value.id]=value})
  const ttl=Object.keys(data).length===targets.length?600:90
+ // Never override explicit replacement flags. Keep timestamps on transient misses.
+ for(const [id] of targets){
+   const old=previous[id]
+   if(!data[id]&&old?.id===id&&old.stamp<=Date.now()&&Date.now()-old.stamp<4500000)
+     data[id]={...old,retained:true}
+ }
  if(claimed)waitUntil(saveHours(db,+batch,data).catch(()=>console.warn("Crowd history unavailable")))
- if(claimed)await db.prepare('UPDATE city_cache SET expires=?,payload=? WHERE part=?').bind(Date.now()+ttl*1000,JSON.stringify(data),+batch).run().catch(()=>{})
+ if(claimed)await db.prepare('UPDATE city_cache SET expires=?,payload=? WHERE part=? AND expires=?').bind(Date.now()+ttl*1000,JSON.stringify(data),+batch,lease).run().catch(()=>{})
  return respond(data,ttl)
 }
 
@@ -74,7 +82,7 @@ export async function onRequestGet({env,request,waitUntil}) {
 async function saveHours(db,part,data){
  const buckets=new Map()
  for(const row of Object.values(data)){
-   if(!row.stamp||!levels[row.level])continue
+   if(row.retained||!row.stamp||!levels[row.level])continue
    const hour=Math.floor(row.stamp/3600000)
    if(!buckets.has(hour))buckets.set(hour,{})
    buckets.get(hour)[row.id]=row.level

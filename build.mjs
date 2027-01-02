@@ -126,8 +126,8 @@ const areas=`서울|경복궁|국립민속박물관|궁궐 산책 뒤 옛 생활
 제주|제주 동문시장|탑동광장|시장 구경 후 바닷가 광장으로 걸어 나가세요.`.split('\n').map(s=>s.split('|'))
 const mapLink=s=>'<a rel="noreferrer" target="_blank" href="https://map.kakao.com/link/search/'+encodeURIComponent(s)+'">'+s+' ↗</a>'
 const regionPaths='seoul busan daegu incheon gwangju daejeon ulsan sejong gyeonggi gangwon chungbuk chungnam jeonbuk jeonnam gyeongbuk gyeongnam jeju'.split(' ').map(n=>'region-'+n)
-extra.regions=['전국 주말 나들이 코스','17개 시도에서 한 곳씩 골랐어요. 지역을 선택하고 장소 이름을 누르면 카카오맵에서 위치를 확인할 수 있어요.',
- '<select id="region" aria-label="지역 선택"><option value="">전국 보기</option>'+areas.map(([name],i)=>'<option value="r'+i+'">'+name+'</option>').join('')+'</select>'+areas.map(([name,a,b,tip],i)=>'<article data-area="r'+i+'"><b>'+name+'</b><h2>'+mapLink(a)+' → '+mapLink(b)+'</h2><p>'+tip+'</p><a href="/'+regionPaths[i]+'">'+name+' 코스 자세히 보기 →</a></article>').join('')]
+extra.regions=['전국 주말 나들이 코스','17개 시도의 산책 코스를 골라보세요. 전국 코스에는 실시간 혼잡도가 표시되지 않아요.',
+ '<select id="region" aria-label="지역 선택"><option value="">전국 보기</option>'+areas.map(([name],i)=>'<option value="r'+i+'">'+name+'</option>').join('')+'</select>'+areas.map(([name,a,b,tip],i)=>'<article data-area="r'+i+'"><b>'+name+'</b><h2>'+mapLink(a)+' → '+mapLink(b)+'</h2><p>'+tip+'</p><a href="/'+regionPaths[i]+'">'+name+' 코스 2개 보기 →</a></article>').join('')]
 const citySrc=readFileSync('dist/city-data.js','utf8')
 const cityRows=JSON.parse(citySrc.split('=')[1])
 const additional=readData('walks','walkData').map(([id,[minutes,caption,steps,tip]])=>{
@@ -148,7 +148,7 @@ extra.seoul=['서울 121곳 실시간 혼잡도','혼잡도별 장소 수를 눌
 </div>
 <div class="switches"><button id="courses" aria-pressed="false">추천 코스 48</button><button id="onlySaved" aria-pressed="false">저장한 곳</button><button id="toggleCityMap" aria-expanded="false">지도 보기</button><button id="resetCity">초기화</button></div>
 <div id="cityMapWrap" hidden><div id="cityMap"></div><p>핀은 권역의 대략적인 위치예요. 정확한 길찾기는 카카오맵을 이용하세요.</p></div>
-<p id="progress" role="status">서울시 121곳 · 혼잡도를 불러오는 중…</p>
+<button id="retryCity" type="button" hidden>누락된 자료 다시 조회</button><p id="progress" role="status">서울시 121곳 · 혼잡도를 불러오는 중…</p>
 <div id="board">${cityRows.map(([id,name,gu])=>'<a href="/seoul#poi'+id+'">'+esc(name)+' · '+gu+'</a>').join('')}</div>
 <p id="citySource">출처 · <a href="https://data.seoul.go.kr/dataList/OA-21778/A/1/datasetView.do" target="_blank" rel="noreferrer">서울특별시 실시간 인구데이터</a> · 한국 시간 기준</p>
 <p>통신 데이터로 추정한 권역별 혼잡도예요. 관측 후 75분이 지났거나 대체 자료인 경우 관측 대기로 표시하고 혼잡도 정렬에서 뒤로 보냅니다. 지역은 대표 지점 기준이에요.</p></section>`]
@@ -182,12 +182,33 @@ additional.forEach(({id,name,gu,minutes,caption,src,steps,tip},i)=>{
  <button id="bookmark">저장하기</button> <button id="sendTrip">코스 공유</button></article>
  <h2>다른 산책 코스</h2><p>${additional.filter(p=>p.id!==id).sort((a,b)=>Number(b.gu===gu)-Number(a.gu===gu)||Math.abs(a.minutes-minutes)-Math.abs(b.minutes-minutes)).slice(0,3).map(p=>'<a href="'+p.path+'">'+p.name+'</a>').join(' · ')}</p><a href="/">전체 코스 보기 →</a>`]
 })
+const alternatives=[
+ ['서울숲','뚝섬역','숲길을 짧게 걷고 역 쪽으로 나오면 이동 시간을 줄일 수 있어요.'],
+ ['부산 자갈치시장','부산 BIFF광장','시장 안쪽을 둘러보고 광장에서 간식으로 마무리하세요.'],
+ ['대구 근대문화골목','대구 계산성당','골목 건축을 보며 걷고 성당은 예식 시간을 피해 외관부터 감상하세요.'],
+ ['인천 송도 센트럴파크','인천 송도 한옥마을','수로를 따라 걷다가 해 질 무렵 한옥 지붕 너머로 바뀌는 하늘을 담아보세요.'],
+ ['광주 양림동 펭귄마을','광주 사직공원','골목의 전시물을 먼저 보고 오르막은 마지막에 짧게 걸어보세요.'],
+ ['대전 엑스포다리','대전 엑스포과학공원','갑천을 건너 한빛탑 방향으로 걸으며 강변 풍경을 즐겨보세요.'],
+ ['울산 대왕암공원','울산 일산해수욕장','해안 산책로의 계단이 부담되면 해변 구간만 선택하세요.'],
+ ['국립세종수목원','세종 중앙공원','관람 예약과 휴관일을 먼저 확인한 뒤 잔디밭에서 쉬어 가세요.'],
+ ['수원 화홍문','수원 방화수류정','성곽을 길게 돌기 어려울 때 연못 주변만 짧게 걸어보세요.'],
+ ['강릉 월화거리','강릉 중앙시장','거리 산책을 먼저 하고 귀가 직전에 간식을 포장하세요.'],
+ ['청주 국립현대미술관','청주 문화제조창','비가 오면 실내 전시와 문화 공간을 중심으로 둘러보세요.'],
+ ['공주 무령왕릉과 왕릉원','국립공주박물관','고분을 먼저 보고 박물관에서 출토 유물을 찾아보세요.'],
+ ['전주 풍남문','전주 남부시장','성문 주변을 살펴본 뒤 시장에서 지역 음식을 골라보세요.'],
+ ['여수 오동도','여수 엑스포역','배차 시간에 맞춰 섬 산책을 줄이고 역까지 이동할 시간을 남겨두세요.'],
+ ['경주 첨성대','경주 계림','햇빛이 강하면 첨성대 주변을 먼저 보고 숲길에서 쉬어 가세요.'],
+ ['통영 강구안','통영 서피랑','항구에서 출발해 계단을 오르는 코스예요. 경사가 부담되면 항구에 머무세요.'],
+ ['제주 용두암','제주 용연구름다리','바람이 강하면 해안 가장자리를 피하고 다리 입구에서 계곡을 감상하세요.']
+]
+if(alternatives.length!==areas.length)throw Error('Missing region')
 areas.forEach(([region,a,b,tip],i)=>{
+ const [c,d,advice]=alternatives[i]
  const slug=regionPaths[i]
  extra[slug]=[region+' 나들이 · '+a+'에서 '+b+'까지',tip,
  `<article><h2>추천 동선</h2><ol><li>${mapLink(a)}</li><li>${mapLink(b)}</li></ol><p>${regionNotes[i]}</p>
  <p>출발 전에 지도에서 이동 경로와 각 장소의 운영 여부를 확인하세요.</p>
- <button id="sendTrip">코스 공유</button></article>
+ </article><article><h2>다른 코스</h2><ol><li>${mapLink(c)}</li><li>${mapLink(d)}</li></ol><p>${advice}</p></article><p>두 코스 모두 추천 동선이며 실시간 혼잡도는 제공하지 않아요.</p><button id="sendTrip">코스 공유</button>
  <h2>다른 지역 둘러보기</h2><p>${areas.map(([name],n)=>n===i?'':'<a href="/'+regionPaths[n]+'">'+name+'</a>').filter(Boolean).join(' · ')}</p><a href="/regions">전국 나들이 목록 →</a>`]
 })
 paths.push(...additional.map(p=>p.path.slice(1)),...regionPaths)
@@ -199,12 +220,12 @@ for(const [slug,[name,desc,body]] of Object.entries(extra)){
 }
 for(const [i,slug] of [...paths,'privacy'].entries()){
   const file='dist/'+(slug||'index')+'.html',url=base+slug
-  let raw=readFileSync(file,'utf8').replace('</head>','<script defer src="/stats.js?v=guide2"></script></head>')
+  let raw=readFileSync(file,'utf8').replace('</head>','<script defer src="/stats.js?v=guide4"></script></head>')
   if(slug!=='privacy')raw=raw.replace('<head>', '<head><script defer src="/trend.js?v=2"></script><script defer src="/walks.js?v=36"></script><script defer src="/city-data.js?v='+cityVersion+'"></script>'+(slug==='seoul'?'<script defer src="/vendor/leaflet.js"></script>':''))
   if(slug==='seoul')raw=raw.replace('wrap planner','wrap planner cityPage')
     .replace('<h1>서울 121곳 실시간 혼잡도</h1><p>'+extra.seoul[1]+'</p>', '<div class="cityHero"><span>서울시 인구 데이터 · 121곳</span><h1>서울 실시간 혼잡도</h1><p>'+extra.seoul[1]+'</p></div>')
     .replace('<head>','<head><script>window.cityStops='+JSON.stringify(locations.map(p=>p.steps))+'</script><script defer src="/visits.js?v=48"></script>')
-  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css?v=guide3"></head>')
+  if(slug!=='privacy')raw=raw.replace('</head>','<link rel="stylesheet" href="/tools.css?v=guide4"></head>')
   if(slug!=='privacy')raw=raw.replace('</head>','<script defer src="/'+shareFile+'" data-key="'+(key||'')+'"></script></head>').replace('src="/events.js"','src="/'+eventFile+'"')
   const p=slug==='privacy'?null:locations[i-2], plan=p&&plans[p.id]
   let title,description

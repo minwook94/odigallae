@@ -85,3 +85,19 @@
 
 .planner h1{letter-spacing:-.045em;line-height:1.27}.planner form{background:#f8f9fa}.planner input,.planner select{background:white}.planner article[data-area]{border:0;border-radius:0;border-top:1px solid var(--line);padding:18px 0;margin:0}.planner button:hover{background:var(--mint);color:white}.planner p a{display:inline}#city .switches button{white-space:nowrap}#city #resetCity:hover{color:var(--ink)}
 .tripPhoto{height:clamp(220px,38vw,420px);border-radius:16px;margin:24px 0 6px}.planner ol{padding-left:24px}.planner li{padding:7px 0}.planner .tripPhoto+small{color:var(--muted)}.planner #bookmark[aria-pressed=true]{background:#fff0eb;color:var(--mint)}
+
+.planner :focus-visible,.directory :focus-visible,.shortcut :focus-visible{outline:3px solid #2168c2;outline-offset:3px}
+#city #retryCity[hidden]{display:none}
+#city #retryCity{margin-top:12px;color:#125037;background:#e9f6ef}
+#city .switches{display:flex;flex-wrap:wrap;gap:6px}
+#board article{min-width:0;overflow-wrap:anywhere}
+@media(max-width:768px){
+ #city .criteria>*{min-width:0;max-width:100%;font-size:16px}
+ #city .switches button,#board .actions>*,#board summary,.planner select,.planner input,#overview button{min-height:44px}
+ #board .actions>*{display:inline-flex;align-items:center;justify-content:center}
+ #board .actions{flex-wrap:wrap}
+ #city .criteria{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #city #cityQuery{grid-column:1/-1}
+ .planner .tripPhoto{max-width:100%;object-fit:cover}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}}

@@ -26,7 +26,7 @@ function course(id){
  return `<details class="walk"><summary><span>${icons.Map} 추천 코스 · 약 ${min}분</span>${title}</summary>
  <ol>${steps.map((stop,i)=>`<li><a href="https://map.kakao.com/link/search/${encodeURIComponent(stop)}" target="_blank" rel="noreferrer">${stop} ↗</a></li>`).join('')}</ol>
  <p>${tip}</p><small>추천 일정으로 대기 시간은 제외해요. 방문 전 운영 여부를 확인하세요.</small>
- ${slug?'<a class="guideMore" href="/'+slug+'">사진과 상세 가이드 보기 →</a>':''}</details>`
+ ${'<a class="guideMore" href="/'+(slug||'walk-'+id)+'">사진과 상세 가이드 보기 →</a>'}</details>`
 }
 let selectedLevel=-1
 const summary=by('overview')
@@ -43,7 +43,7 @@ function card(p){
  const {id,name,gu,cat,lvl}=p,r=cache[id],upcoming=lvl<4?r.forecast.filter(f=>f[2]>Date.now()):[]
  const forecast=upcoming.length?`<details><summary>시간대별 예상 혼잡도</summary><div class="future">${upcoming.map(([h,l])=>flag(l,h+'시 ')).join('')}</div></details>`:''
  return `<article id="poi${id}" style="--tone:${palette[lvl]}"><div class="topline">${flag(lvl)}<small>${gu} · ${cat}</small></div><h2>${name}</h2>
- <small>${lvl<4?'서울시 '+r.time+' 기준':busy?'관측 자료 확인 중':'현재 관측 자료 없음'}</small>${course(id)}${forecast}<details class="history" data-trend="${id}" data-stamp="${r?.stamp||0}" data-level="${lvl}"><summary>지난 12시간 혼잡도</summary><div></div></details>
+ <small>${lvl<4?'서울시 '+r.time+' 기준'+(r.retained?' · 마지막 수신값':''):busy?'관측 자료 확인 중':'현재 관측 자료 없음'}</small>${course(id)}${forecast}<details class="history" data-trend="${id}" data-stamp="${r?.stamp||0}" data-level="${lvl}"><summary>지난 12시간 혼잡도</summary><div></div></details>
  <div class="actions"><a href="https://map.kakao.com/link/search/${encodeURIComponent(name.split("·")[0].replace(" 관광특구","").replace("(전통)",""))}" target="_blank" rel="noreferrer">카카오맵 ↗</a>
  <button data-save="${id}" aria-pressed="${saved.has(id)}" aria-label="${name} 저장">${saved.has(id)?'저장됨':'저장'}</button>
  <button data-send="${id}" aria-label="${name} 공유">공유</button></div></article>`
@@ -69,7 +69,7 @@ function render(refit=true){
  const q=normalize(query.value),now=Date.now()
  for(const p of places){
  const r=cache[p.id]
- p.lvl=r&&now-r.stamp<4500000&&words[r.level]?r.level:4
+ p.lvl=r&&now>=r.stamp&&now-r.stamp<4500000&&words[r.level]?r.level:4
  }
  overview()
  const rows=places.filter(p=>(selectedLevel<0||p.lvl===selectedLevel)&&(!pressed('courses')||walks.has(p.id))&&(!focused||focused===p.id)&&p.search.includes(q)&&(!topic.value||topic.value===p.cat)&&(!district.value||district.value===p.gu)&&(!pressed('onlySaved')||saved.has(p.id)))
@@ -99,7 +99,17 @@ function follow(){
  if(focused){selectedLevel=-1;query.value=district.value=topic.value='';for(const n of ['onlySaved','courses'])by(n).setAttribute('aria-pressed','false')}
  render()
 }
-for(const el of [query,district,topic,order])el.oninput=()=>{clearFocus();render()}
+let pending,composing=false
+function filterCity(){clearTimeout(pending);clearFocus();render()}
+query.oncompositionstart=()=>{composing=true;clearTimeout(pending)}
+query.oncompositionend=()=>{composing=false;filterCity()}
+query.oninput=e=>{
+ clearTimeout(pending)
+ if(composing||e.isComposing)return
+ if(!query.value)filterCity()
+ else pending=setTimeout(filterCity,120)
+}
+for(const el of [district,topic,order])el.oninput=()=>{clearFocus();render()}
 for(const id of ['courses','onlySaved'])by(id).onclick=()=>{clearFocus();by(id).setAttribute('aria-pressed',String(!pressed(id)));if(pressed('courses'))history.replaceState(null,'','#courses');render()}
 by('resetCity').onclick=reset
 by('toggleCityMap').onclick=e=>{
@@ -118,23 +128,33 @@ board.onclick=e=>{
 }
 async function refresh(){
  if(busy||document.hidden)return
- busy=true;failed=0;render(false)
+ busy=true;failed=0;by('progress').textContent='서울시 관측 자료 업데이트 중…'
  const jobs=Array.from({length:9},(_,i)=>i)
  if(focused)jobs.unshift(...jobs.splice(Math.floor((focused-1)/16),1))
  await Promise.all([0,1,2].map(async()=>{
  while(jobs.length){
  try{
- const r=await fetch('/api/crowds?batch='+jobs.shift()+'&v=3',{signal:AbortSignal.timeout(36000)})
+ const batch=jobs.shift()
+ const r=await fetch('/api/crowds?batch='+batch+'&v=3',{signal:AbortSignal.timeout(36000)})
  if(!r.ok)throw Error()
  const data=await r.json()
- if(!Object.keys(data).length)failed++
- for(const p of places)if(data[p.id]?.stamp)cache[p.id]=data[p.id]
+ for(const p of places){
+   if(((p.id-1)>>4)!==batch)continue
+   const row=data[p.id]
+   if(row?.id!==p.id){failed++;continue}
+   if(row.retained)failed++
+   if(row.stamp)cache[p.id]=row
+   else delete cache[p.id]
+ }
  }catch{failed++}
  }
  }))
  busy=false;render()
+ by('retryCity').hidden=!failed
 }
 window.addEventListener('hashchange',follow)
+by('retryCity').onclick=refresh
 follow();refresh();setInterval(refresh,600000)
+setInterval(()=>{if(!document.hidden&&places.some(p=>p.lvl<4&&Date.now()-cache[p.id]?.stamp>=4500000))render()},30000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 })()
