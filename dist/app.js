@@ -15,7 +15,7 @@ const newTrips=walkData.map(([poi,[minutes,title,steps,tip]],i)=>{
 const allTrips=places.flatMap((p,i)=>[p,...newTrips.slice(i*3,i*3+3)])
 const getTrip=id=>places[id]||newTrips.find(t=>t.id===id)
 function walkDetail(p){
- show(`<div class="cover"><img src="${p.src}" alt="${p.caption}">${savedButton(p,'round')}</div><div class="inside"><h2>${p.name}</h2><small>${p.gu} · 약 ${p.minutes}분 · ${p.live?levels[p.level]+' ('+p.time+' 기준)':'혼잡도 확인 중 또는 자료 없음'}</small><h3>${p.title}</h3>${steps(p)}<p>${p.tip}</p><details data-trend="${p.poi}"><summary>지난 12시간 혼잡도</summary><div></div></details><small>대기 시간을 제외한 추천 일정이에요. 방문 전 운영 여부를 확인하세요.</small><div class="buttons"><a class="secondary" href="/seoul#poi${p.poi}">혼잡도 상세</a><button class="primary" data-act="walkShare" data-id="${p.id}">코스 공유</button></div></div>`)
+ show(`<div class="cover"><img src="${p.src}" alt="${p.caption}">${savedButton(p,'round')}</div><div class="inside"><h2>${p.name}</h2><small>${p.gu} · 약 ${p.minutes}분 · ${p.live?levels[p.level]+' ('+p.time+' 기준)':'혼잡도 확인 중 또는 자료 없음'}</small><h3>${p.title}</h3>${steps(p)}<p>${p.tip}</p><details data-trend="${p.poi}" data-stamp="${p.stamp||0}" data-level="${p.level}"><summary>지난 12시간 혼잡도</summary><div></div></details><small>대기 시간을 제외한 추천 일정이에요. 방문 전 운영 여부를 확인하세요.</small><div class="buttons"><a class="secondary" href="/seoul#poi${p.poi}">혼잡도 상세</a><button class="primary" data-act="walkShare" data-id="${p.id}">코스 공유</button></div></div>`)
 }
 async function moreLive(){
  if(guidePage||document.hidden)return
@@ -142,7 +142,7 @@ function recommend(){
  const night=hour>=17||hour<6
  const ids=inside?[1001,1,1064,1017,1004,9,1010,1003]:night?[8,9,5,4,1006,11,0,1033]:[2,1008,7,1094,0,1054,11,1127]
  rows=ids.map(getTrip)
- text=inside?(rain?'비나 눈이 오는 날':'기온이 '+Math.round(temps)+'°C인 날')+' · 실내에 들를 수 있는 코스':night?'해가 진 뒤, 야경과 골목길을 따라':'낮에 걷기 좋은 숲길과 물가 산책'
+ text=inside?(rain?'비나 눈을 피해':temps<=3?'추위를 피해':'더위를 피해')+' 실내에서 쉬어 가는 코스':night?'해가 진 뒤, 야경과 골목길을 따라':'낮에 걷기 좋은 숲길과 물가 산책'
  if(temps===null)text=night?'저녁에 걷기 좋은 야경 명소':'숲길부터 한강까지, 산책 코스 여덟 곳'
  }
  $('#reason').textContent=text
@@ -161,6 +161,10 @@ function render(){
    $('#count').textContent=saved.length||''
    $('#visit-cover').innerHTML=cover(p)
    $('#visit-live').innerHTML=contextCrowd(p)+(p.forecast?.length?'<h3>시간대별 예상 혼잡도</h3><div class="forecast">'+p.forecast.map(f=>'<span>'+f[0]+'시 · '+levels[f[1]]+'</span>').join('')+'</div>':'')
+   const historyBox=$('.visit [data-trend]')
+   historyBox.dataset.stamp=p.live?p.stamp:0
+   historyBox.dataset.level=p.level
+   if(historyBox.open)historyBox.dispatchEvent(new Event('trend-refresh',{bubbles:true}))
    $('#visit-steps').innerHTML=steps(p)
    $('#visit-share').innerHTML=shareBtn(p,'place')+`<button data-act="send-place">${ico('Share2')}공유하기</button>`
    return
@@ -400,7 +404,7 @@ async function loadCrowds(){
  const data=await res.json()
  places.forEach(p=>{
  const c=data[p.id];p.live=!!(c&&levels[c.level]&&Date.now()-c.stamp<4500000);p.level=p.live?c.level:p.example
- p.time=c?.time;p.area=c?.area;p.forecast=p.live?c.forecast?.filter(f=>f[2]>Date.now()):null
+ p.stamp=c?.stamp;p.time=c?.time;p.area=c?.area;p.forecast=p.live?c.forecast?.filter(f=>f[2]>Date.now()):null
  })
  }catch{places.forEach(p=>{p.live=false;p.level=p.example;p.forecast=null})}
  render()

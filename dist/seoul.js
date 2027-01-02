@@ -43,7 +43,7 @@ function card(p){
  const {id,name,gu,cat,lvl}=p,r=cache[id],upcoming=lvl<4?r.forecast.filter(f=>f[2]>Date.now()):[]
  const forecast=upcoming.length?`<details><summary>시간대별 예상 혼잡도</summary><div class="future">${upcoming.map(([h,l])=>flag(l,h+'시 ')).join('')}</div></details>`:''
  return `<article id="poi${id}" style="--tone:${palette[lvl]}"><div class="topline">${flag(lvl)}<small>${gu} · ${cat}</small></div><h2>${name}</h2>
- <small>${lvl<4?'서울시 '+r.time+' 기준':busy?'관측 자료 확인 중':'현재 관측 자료 없음'}</small>${course(id)}${forecast}<details class="history" data-trend="${id}"><summary>지난 12시간 혼잡도</summary><div></div></details>
+ <small>${lvl<4?'서울시 '+r.time+' 기준':busy?'관측 자료 확인 중':'현재 관측 자료 없음'}</small>${course(id)}${forecast}<details class="history" data-trend="${id}" data-stamp="${r?.stamp||0}" data-level="${lvl}"><summary>지난 12시간 혼잡도</summary><div></div></details>
  <div class="actions"><a href="https://map.kakao.com/link/search/${encodeURIComponent(name.split("·")[0].replace(" 관광특구","").replace("(전통)",""))}" target="_blank" rel="noreferrer">카카오맵 ↗</a>
  <button data-save="${id}" aria-pressed="${saved.has(id)}" aria-label="${name} 저장">${saved.has(id)?'저장됨':'저장'}</button>
  <button data-send="${id}" aria-label="${name} 공유">공유</button></div></article>`
