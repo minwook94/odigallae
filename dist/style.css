@@ -120,3 +120,11 @@ details[data-trend]>div{margin-top:14px;line-height:1.55}
 .candidates input{accent-color:var(--ink);width:19px;height:19px}.ballot button:disabled{opacity:.45;cursor:default}
 .candidate{margin:10px 0;padding:10px;border-radius:10px;background:linear-gradient(to right,#ffede5 var(--ratio),#f6f7f8 var(--ratio));border:1px solid transparent}
 .candidate[aria-pressed=true]{border-color:var(--accent)}.candidate b{margin-left:auto;white-space:nowrap}
+
+/* Keep the search field anchored as the result count changes. */
+.placeSearch{height:min(680px,86dvh);display:flex;flex-direction:column;padding-bottom:0}
+.placeSearch .searchbar{flex:none}
+.placeSearch input{min-width:0;font-size:16px}
+#matches{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none;padding-bottom:18px}
+#matches .match img{flex:none;object-fit:cover}
+@media(max-height:440px){.placeSearch{padding-top:12px}.placeSearch .searchbar{margin:8px 0;padding:9px 12px}}

@@ -342,16 +342,46 @@ async function share(p,trip,native){
  }catch(e){if(e.name!=='AbortError'){show('<div class="inside"><h2>내용 복사하기</h2><p>아래 내용을 복사해서 공유하세요.</p><textarea rows="8" readonly></textarea></div>');$('textarea').value=text;$('textarea').select()}}
 }
 function search(){
- show(`<div class="inside"><h2>장소 검색</h2><label class="searchbar">${ico('Search')}<input type="search" aria-label="장소 검색" placeholder="장소, 자치구, 지하철역, 테마" maxlength="60" autocomplete="off"></label><div id="matches"></div></div>`)
- const input=modal.querySelector('input');input.focus()
- input.oninput=()=>{
- const q=input.value.replace(/[\s()·]/g,'').toLowerCase()
- const found=allTrips.filter(p=>[p.name,p.gu,p.station,...p.tags,...p.steps,p.id===9?'DDP':p.poi===1?'코엑스':''].join('').replace(/[\s()·]/g,'').toLowerCase().includes(q))
- const more=cityAreas.filter(([id,name,gu,,,cat])=>q&&![105,68,101,66,91,7,9,73,95,83,116,120].includes(id)&&!newTrips.some(t=>t.poi===id)&&(name+gu+cat).replace(/[\s()·]/g,'').toLowerCase().includes(q)).map(([id,name,gu])=>`<a href="/seoul#poi${id}" class="match"><span>${name}<small>${gu} · 실시간 혼잡도</small></span>${ico('ChevronRight')}</a>`).join('')
- $('#matches').innerHTML=found.map(p=>p.poi?`<button class="match" data-act="walk" data-id="${p.id}"><img loading="lazy" src="${p.src}" alt=""><span>${p.name}<small>${p.title} · ${p.minutes}분</small></span>${ico("ChevronRight")}</button>`:`<button class="match" data-act="detail" data-id="${p.id}"><img src="${p.src}" alt=""><span>${p.name}<small>${p.gu} · ${p.station}</small></span>${ico('ChevronRight')}</button>`).join('')+more||'<p>검색 결과가 없어요. 다른 지역이나 테마를 입력해 보세요.</p>'
- $('#matches').insertAdjacentHTML('afterbegin','<a class="match" href="/seoul">서울 121곳 혼잡도 전체 보기 →</a>')
- };input.oninput()
- input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#matches button,#matches a[href*=poi]')?.click()}
+ show(`<div class="inside placeSearch"><h2>장소 검색</h2><label class="searchbar">${ico('Search')}<input type="search" aria-label="장소 검색" placeholder="장소, 자치구, 지하철역, 테마" maxlength="60" autocomplete="off"></label><div id="matches"><a class="match" href="/seoul">서울 121곳 혼잡도 전체 보기 →</a><div class="rows"></div><p role="status" hidden>검색 결과가 없어요. 다른 지역이나 테마를 입력해 보세요.</p></div></div>`)
+ const input=modal.querySelector('input'), box=$('#matches'), rows=box.querySelector('.rows'), empty=box.querySelector('p')
+ const normalize=s=>s.replace(/[\s()·]/g,'').toLowerCase()
+ const trips=allTrips.map(p=>normalize([p.name,p.gu,p.station,...p.tags,...p.steps,p.id===9?'DDP':p.poi===1?'코엑스':''].join('')))
+ const areas=cityAreas.filter(([id])=>![105,68,101,66,91,7,9,73,95,83,116,120].includes(id)&&!newTrips.some(t=>t.poi===id))
+ const keys=trips.concat(areas.map(([,name,gu,,,cat])=>normalize(name+gu+cat)))
+ rows.innerHTML=allTrips.map(p=>p.poi?`<button class="match" data-act="walk" data-id="${p.id}"><img loading="lazy" src="${p.src}" alt=""><span>${p.name}<small>${p.title} · ${p.minutes}분</small></span>${ico("ChevronRight")}</button>`:`<button class="match" data-act="detail" data-id="${p.id}"><img src="${p.src}" alt=""><span>${p.name}<small>${p.gu} · ${p.station}</small></span>${ico('ChevronRight')}</button>`).join('')+
+ areas.map(([id,name,gu])=>`<a href="/seoul#poi${id}" class="match"><span>${name}<small>${gu} · 실시간 혼잡도</small></span>${ico('ChevronRight')}</a>`).join('')
+ const items=[...rows.children]
+ let pending, last, first, composing=false
+ function update(){
+   clearTimeout(pending)
+   const q=normalize(input.value)
+   if(q===last||!input.isConnected)return
+   const visible=keys.map((key,i)=>q?key.includes(q):i<trips.length)
+   const index=visible.indexOf(true)
+   if(composing&&index<0)return
+   last=q
+   first=items[index]
+   items.forEach((item,i)=>{if(item.hidden===visible[i])item.hidden=!visible[i]})
+   empty.hidden=!!first
+   box.scrollTop=0
+ }
+ function schedule(){
+   clearTimeout(pending)
+   if(!input.value)update()
+   else pending=setTimeout(update,composing?180:100)
+ }
+ input.oncompositionstart=()=>{composing=true;clearTimeout(pending)}
+ input.oncompositionend=()=>{composing=false;schedule()}
+ input.oninput=schedule
+ input.onkeydown=e=>{
+   if(e.key==='Enter'&&!composing&&!e.isComposing&&e.keyCode!==229){
+     e.preventDefault()
+     update()
+     first?.click()
+   }
+ }
+ update()
+ input.focus({preventScroll:true})
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
